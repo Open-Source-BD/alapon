@@ -11,6 +11,9 @@ import { ReactionsOverlay } from './ReactionsOverlay'
 import { Toaster } from '../Toaster'
 import { MAX_PARTICIPANTS } from '@/lib/constants'
 import { useMutedSpeakingWarning } from '@/hooks/useMutedSpeakingWarning'
+import { button } from '@/components/ui/button'
+import { Wordmark } from '@/components/Wordmark'
+import { cn } from '@/lib/utils'
 
 export function MeetingRoom() {
   const roomId = useMeetingStore((s) => s.roomId)
@@ -84,7 +87,7 @@ export function MeetingRoom() {
   useEffect(() => {
     if (participantCount >= MAX_PARTICIPANTS - 1 && !nearFullToastedRef.current) {
       nearFullToastedRef.current = true
-      addToast(`Room is almost full (${participantCount}/${MAX_PARTICIPANTS})`, 'info')
+      addToast(`Meeting is almost full: ${participantCount} of ${MAX_PARTICIPANTS} people`, 'info')
     }
   }, [participantCount, addToast])
 
@@ -92,10 +95,10 @@ export function MeetingRoom() {
     try {
       await navigator.clipboard.writeText(window.location.href)
       setLinkCopied(true)
-      addToast('Invite link copied to clipboard', 'success')
+      addToast('Invite link copied', 'success')
       setTimeout(() => setLinkCopied(false), 2000)
     } catch {
-      addToast('Could not copy — copy the URL from the address bar', 'error')
+      addToast('Could not copy the link. Copy it from the address bar instead.', 'error')
     }
   }
 
@@ -128,103 +131,114 @@ export function MeetingRoom() {
 
   const isPanelOpen = isChatOpen || isParticipantsOpen
 
+  const chip =
+    'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline-soft bg-canvas px-3 text-sm font-medium text-charcoal'
+
   return (
-    <div className="flex h-screen flex-col bg-base text-white overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-cloud text-ink">
       <Toaster />
 
-      {/* Top bar — app identity, encryption status, participant count, and the
-          invite action (always visible, including on mobile). */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2 sm:px-4 sm:py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-display font-semibold text-text">Alapon</span>
+      {/* Top bar — identity, meeting status, and the invite action (always
+          visible, including on mobile). */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Wordmark className="mr-1 sm:mr-3 [&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
+          <span className={chip} aria-label={`${participantCount} of ${MAX_PARTICIPANTS} people in this meeting`}>
+            <Users className="h-4 w-4" aria-hidden />
+            <span className="tabular-nums">
+              {participantCount} of {MAX_PARTICIPANTS}
+            </span>
+          </span>
+          <span className={cn(chip, 'hidden sm:inline-flex')} aria-label={`Meeting time ${elapsedLabel}`}>
+            <Clock className="h-4 w-4" aria-hidden />
+            <span className="tabular-nums">{elapsedLabel}</span>
+          </span>
           {isEncrypted && (
-            <span title="End-to-end key in URL fragment" className="hidden sm:inline-flex items-center">
-              <Lock className="w-3.5 h-3.5 text-success" />
+            <span className={cn(chip, 'hidden md:inline-flex')} title="Media is encrypted in transit (DTLS-SRTP)">
+              <Lock className="h-4 w-4 text-success" aria-hidden />
+              Encrypted
             </span>
           )}
-          <span className="text-muted">|</span>
-          <span className="inline-flex items-center gap-1 text-sm text-muted whitespace-nowrap">
-            <Users className="w-3.5 h-3.5" />
-            {participantCount} / {MAX_PARTICIPANTS}
-          </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-sm text-muted whitespace-nowrap tabular-nums">
-            <Clock className="w-3.5 h-3.5" />
-            {elapsedLabel}
-          </span>
           {presentingUid && (
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent whitespace-nowrap">
-              <MonitorUp className="w-3.5 h-3.5" />
+            <span className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-tint px-3 text-sm font-semibold text-primary-deep lg:inline-flex">
+              <MonitorUp className="h-4 w-4" aria-hidden />
               {presentingUid === localUid
                 ? 'You are presenting'
                 : `${peers[presentingUid]?.name || 'Someone'} is presenting`}
             </span>
           )}
           {isRecording && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-danger/15 px-2 py-0.5 text-xs text-danger whitespace-nowrap">
-              <span className="h-2 w-2 rounded-full bg-danger animate-pulse" />
-              REC
+            <span
+              role="status"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-critical-tint px-3 text-sm font-semibold text-critical"
+            >
+              <span className="h-2 w-2 rounded-full bg-critical motion-safe:animate-pulse" aria-hidden />
+              Recording
             </span>
           )}
         </div>
         <button
           onClick={handleCopyInvite}
           aria-label="Copy invite link"
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            linkCopied ? 'bg-success text-accent-ink' : 'bg-accent hover:bg-accent-hover text-accent-ink'
-          }`}
+          className={button({ variant: 'ink', size: 'sm' })}
         >
-          {linkCopied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+          {linkCopied ? <Check className="h-4 w-4" aria-hidden /> : <Link2 className="h-4 w-4" aria-hidden />}
           <span>{linkCopied ? 'Copied' : 'Invite'}</span>
         </button>
       </header>
 
-      {/* Body: stage on the left, panel docked right (desktop) or as a bottom
-          sheet (mobile). */}
-      <div className="relative flex flex-1 min-h-0">
-        <div className="flex flex-1 flex-col min-w-0">
+      {/* Body: dark video stage, with the panel docked right (desktop) or as a
+          bottom sheet (mobile). */}
+      <div className="relative flex min-h-0 flex-1 gap-3 px-2 sm:px-4">
+        <main className="flex min-w-0 flex-1 flex-col" aria-label="Meeting stage">
           {signalingError && (
-            <div className="flex items-center justify-between gap-4 bg-danger/10 border-b border-danger/40 px-4 py-2 text-sm text-danger">
+            <div
+              role="alert"
+              className="mb-2 flex items-center justify-between gap-4 rounded-2xl bg-critical-tint px-4 py-2.5 text-sm font-medium text-critical"
+            >
               <span>{signalingError}</span>
               <button
                 onClick={() => setSignalingError(null)}
-                className="text-danger hover:text-white text-xs underline whitespace-nowrap"
+                className={button({ variant: 'ghost', size: 'sm' })}
               >
                 Dismiss
               </button>
             </div>
           )}
-          <div className="relative flex flex-1 min-h-0">
+          <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-3xl bg-stage sm:rounded-[32px]">
             <VideoGrid />
             <ReactionsOverlay />
           </div>
-          <ControlBar
-            onLeave={handleLeave}
-            onReaction={sendReaction}
-            startScreenShare={startScreenShare}
-            stopScreenShare={stopScreenShare}
-          />
-        </div>
+        </main>
 
         {isPanelOpen && (
-          <div
-            className="absolute inset-x-0 bottom-0 top-auto z-20 flex h-[72%] rounded-t-2xl border-t border-border bg-surface shadow-2xl
-                       sm:static sm:h-auto sm:w-80 sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-none"
+          <aside
+            aria-label={isChatOpen ? 'Chat' : 'People'}
+            className="absolute inset-x-0 bottom-0 z-30 flex h-[72%] overflow-hidden rounded-t-3xl bg-canvas shadow-float
+                       sm:static sm:h-auto sm:w-[360px] sm:rounded-3xl sm:border sm:border-hairline-soft sm:shadow-none"
           >
             {isChatOpen ? (
               <ChatPanel
-              sendChatMessage={sendChatMessage}
-              sendTyping={sendTyping}
-              sendMessageReaction={sendMessageReaction}
-              sendMessageDelete={sendMessageDelete}
-              sendReceipt={sendReceipt}
-              sendFile={sendFile}
-            />
+                sendChatMessage={sendChatMessage}
+                sendTyping={sendTyping}
+                sendMessageReaction={sendMessageReaction}
+                sendMessageDelete={sendMessageDelete}
+                sendReceipt={sendReceipt}
+                sendFile={sendFile}
+              />
             ) : (
               <ParticipantsPanel />
             )}
-          </div>
+          </aside>
         )}
       </div>
+
+      <ControlBar
+        onLeave={handleLeave}
+        onReaction={sendReaction}
+        startScreenShare={startScreenShare}
+        stopScreenShare={stopScreenShare}
+      />
     </div>
   )
 }

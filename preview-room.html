@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet" /></head>
+<body><div id="root"></div>
+<script type="module">
+import './src/index.css'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { useMeetingStore } from './src/store/meetingStore'
+import { MeetingRoom } from './src/components/MeetingRoom'
+const q = new URLSearchParams(location.search)
+const st = useMeetingStore.getState()
+st.setLocalUid('aaa'); st.setLocalName('Shamirul Islam'); st.setPhase('inmeeting'); st.setIsEncrypted(true)
+const n = Number(q.get('peers') ?? 3)
+const names = ['Nadia Rahman','Tanvir Ahmed','Priya Sen','Omar Faruk']
+for (let i=0;i<n;i++){ st.addPeer('p'+i, names[i]); st.updatePeer('p'+i,{connectionState: i===2?'connecting':'connected', isAudioMuted: i===1, isHandRaised: i===0, quality: i===1?'fair':'good'}) }
+if (q.get('panel')==='chat') { st.toggleChat()
+  st.addChatMessage({id:'m1',fromUid:'p0',fromName:'Nadia Rahman',text:'Can everyone see the Q3 roadmap doc? https://example.com/roadmap',timestamp:Date.now()-120000})
+  st.addChatMessage({id:'m2',fromUid:'aaa',fromName:'Shamirul Islam',text:'Yes, opening it now.',timestamp:Date.now()-60000, replyTo:{id:'m1',fromName:'Nadia Rahman',text:'Can everyone see the Q3 roadmap doc?'}})
+  st.toggleMessageReaction('m2','👍','p0')
+  st.addChatMessage({id:'m3',fromUid:'p1',fromName:'Tanvir Ahmed',text:'',timestamp:Date.now(), file:{name:'budget-2026.xlsx',type:'application/vnd.ms-excel',size:48213,url:'#'}})
+}
+if (q.get('panel')==='people') st.toggleParticipants()
+if (q.get('rec')) st.setRecording(true)
+createRoot(document.getElementById('root')).render(createElement(MeetingRoom))
+</script></body></html>

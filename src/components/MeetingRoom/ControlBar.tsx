@@ -21,6 +21,7 @@ import { useMediaStream } from '@/hooks/useMediaStream'
 import { useRecording } from '@/hooks/useRecording'
 import { REACTION_EMOJIS } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
+import { button, iconButton } from '@/components/ui/button'
 
 interface ControlBarProps {
   onLeave: () => void
@@ -37,6 +38,7 @@ interface ControlButtonProps {
   active?: boolean // toggled-on / attention state (red or accent)
   accent?: 'red' | 'green' | 'amber' | 'blue'
   badge?: number
+  expanded?: boolean
   className?: string
   children: React.ReactNode
 }
@@ -47,23 +49,20 @@ function ControlButton({
   active,
   accent = 'red',
   badge,
+  expanded,
   className,
   children,
 }: ControlButtonProps) {
-  const activeBg = {
-    red: 'bg-danger hover:bg-danger-hover',
-    green: 'bg-success hover:bg-success',
-    amber: 'bg-warn hover:bg-warn',
-    blue: 'bg-accent hover:bg-accent-hover',
-  }[accent]
-
-  // The accent surfaces (cyan/green/amber) are light, so their icon must be dark
-  // ink for contrast. Danger (red) and the inactive elevated surface take white.
-  const iconColor = !active
-    ? 'text-text'
+  // Inactive: white circle on the cloud bar. Toggled on: ink fill (like an
+  // active pill tab). Attention states (muted, recording, hand) take their
+  // semantic color instead.
+  const tone = !active
+    ? 'light'
     : accent === 'red'
-      ? 'text-white'
-      : 'text-accent-ink'
+      ? 'critical'
+      : accent === 'amber'
+        ? 'warning'
+        : 'active'
 
   return (
     <Tooltip.Root>
@@ -71,17 +70,16 @@ function ControlButton({
         <button
           onClick={onClick}
           aria-label={label}
-          aria-pressed={active}
-          className={cn(
-            'relative rounded-full p-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-            iconColor,
-            active ? activeBg : 'bg-elevated hover:bg-border',
-            className
-          )}
+          aria-pressed={expanded === undefined ? active : undefined}
+          aria-expanded={expanded}
+          className={cn(iconButton({ tone, size: 'lg' }), 'shrink-0 focus-visible:ring-offset-cloud', className)}
         >
           {children}
           {badge !== undefined && badge > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-xs text-white">
+            <span
+              className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white ring-2 ring-cloud"
+              aria-label={`${badge} unread`}
+            >
               {badge > 9 ? '9+' : badge}
             </span>
           )}
@@ -91,10 +89,10 @@ function ControlButton({
         <Tooltip.Content
           side="top"
           sideOffset={8}
-          className="z-50 rounded-md border border-border bg-elevated px-2 py-1 text-xs font-medium text-text shadow-xl select-none"
+          className="z-50 select-none rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-float"
         >
           {label}
-          <Tooltip.Arrow className="fill-elevated" />
+          <Tooltip.Arrow className="fill-ink" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
@@ -201,7 +199,7 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
       if (target) await target.requestPictureInPicture()
       else addToast('No active video to pop out', 'info')
     } catch {
-      addToast('Picture-in-Picture unavailable', 'error')
+      addToast('Picture-in-picture is not available in this browser', 'error')
     }
   }
 
@@ -214,7 +212,7 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
       }
     } catch (error) {
       console.error('Screen share error:', error)
-      addToast('Could not start screen sharing', 'error')
+      addToast('Could not share your screen. Check browser permissions and try again.', 'error')
     }
   }
 
@@ -226,8 +224,12 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
 
   return (
     <Tooltip.Provider delayDuration={250} skipDelayDuration={400}>
-    <div className="shrink-0 bg-surface border-t border-border px-2 py-3 sm:px-6">
-      <div className="flex items-center justify-center gap-2 sm:gap-3">
+    <div className="shrink-0 px-2 py-3 sm:px-6 sm:py-4">
+      <div
+        role="toolbar"
+        aria-label="Meeting controls"
+        className="mx-auto flex max-w-full items-center justify-start gap-2 overflow-x-auto px-1 py-1 sm:justify-center sm:overflow-visible sm:gap-3"
+      >
         <ControlButton
           onClick={mediaStream.toggleAudio}
           label={isAudioMuted ? 'Unmute microphone (Ctrl+D)' : 'Mute microphone (Ctrl+D)'}
@@ -269,6 +271,7 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
           <ControlButton
             onClick={() => setReactionsOpen((o) => !o)}
             label="Send a reaction"
+            expanded={reactionsOpen}
             active={reactionsOpen}
             accent="blue"
           >
@@ -281,13 +284,18 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
                 onClick={() => setReactionsOpen(false)}
                 aria-hidden
               />
-              <div className="absolute bottom-full left-1/2 z-30 mb-2 flex -translate-x-1/2 gap-1 rounded-full border border-border bg-elevated px-2 py-1.5 shadow-xl">
+              <div
+                role="menu"
+                aria-label="Reactions"
+                className="absolute bottom-full left-1/2 z-30 mb-3 flex -translate-x-1/2 max-sm:fixed max-sm:bottom-24 max-sm:mb-0 gap-1 rounded-full border border-hairline-soft bg-canvas px-2 py-1.5 shadow-float"
+              >
                 {REACTION_EMOJIS.map((emoji) => (
                   <button
                     key={emoji}
                     onClick={() => handleReaction(emoji)}
-                    aria-label={`React ${emoji}`}
-                    className="rounded-full px-1.5 text-2xl transition-transform hover:scale-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    role="menuitem"
+                    aria-label={`React with ${emoji}`}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-2xl transition-colors hover:bg-cloud focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     {emoji}
                   </button>
@@ -307,7 +315,7 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
         </ControlButton>
 
         {canPiP && (
-          <ControlButton onClick={handlePiP} label="Picture-in-Picture" accent="blue">
+          <ControlButton onClick={handlePiP} label="Pop out video" accent="blue">
             <PictureInPicture2 className="w-5 h-5" />
           </ControlButton>
         )}
@@ -336,13 +344,37 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
           </ControlButton>
         )}
 
-        <ControlButton onClick={onLeave} label="Leave meeting (Esc)" active accent="red">
-          <Phone className="w-5 h-5 rotate-[135deg]" />
-        </ControlButton>
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            <button
+              onClick={onLeave}
+              aria-label="Leave meeting (Esc)"
+              className={cn(
+                button({ variant: 'critical', size: 'lg' }),
+                'shrink-0 px-4 focus-visible:ring-offset-cloud sm:px-6'
+              )}
+            >
+              <Phone className="h-5 w-5 rotate-[135deg]" aria-hidden />
+              <span className="hidden sm:inline">Leave</span>
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content
+              side="top"
+              sideOffset={8}
+              className="z-50 select-none rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-float"
+            >
+              Leave meeting (Esc)
+              <Tooltip.Arrow className="fill-ink" />
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+
+        <span className="mx-1 h-8 w-px shrink-0 bg-hairline sm:mx-2" aria-hidden />
 
         <ControlButton
           onClick={toggleChat}
-          label="Toggle chat"
+          label={isChatOpen ? 'Close chat' : 'Open chat'}
           active={isChatOpen}
           accent="blue"
           badge={unreadChatCount}
@@ -352,7 +384,7 @@ export function ControlBar({ onLeave, onReaction, startScreenShare, stopScreenSh
 
         <ControlButton
           onClick={toggleParticipants}
-          label="Toggle participants"
+          label={isParticipantsOpen ? 'Close people' : 'Show people'}
           active={isParticipantsOpen}
           accent="blue"
         >

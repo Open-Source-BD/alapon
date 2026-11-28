@@ -1,24 +1,19 @@
 import { useEffect } from 'react'
-import { Check, Info, AlertTriangle, X } from 'lucide-react'
+import { CircleCheck, Info, CircleAlert, X } from 'lucide-react'
 import { useMeetingStore, type Toast } from '@/store/meetingStore'
+import { iconButton } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const ICONS = {
-  success: Check,
+  success: CircleCheck,
   info: Info,
-  error: AlertTriangle,
-} as const
-
-const STYLES = {
-  success: 'border-success/60 bg-surface text-text',
-  info: 'border-border bg-surface text-text',
-  error: 'border-danger/60 bg-surface text-text',
+  error: CircleAlert,
 } as const
 
 const ICON_COLOR = {
   success: 'text-success',
-  info: 'text-accent',
-  error: 'text-danger',
+  info: 'text-primary',
+  error: 'text-critical',
 } as const
 
 function ToastRow({ toast }: { toast: Toast }) {
@@ -34,20 +29,17 @@ function ToastRow({ toast }: { toast: Toast }) {
 
   return (
     <div
-      role="status"
-      className={cn(
-        'pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur transition-opacity',
-        STYLES[toast.type]
-      )}
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      className="pointer-events-auto flex items-center gap-3 rounded-full border border-hairline-soft bg-canvas py-1.5 pl-4 pr-1.5 text-sm font-medium text-ink shadow-float"
     >
-      <Icon className={cn('w-4 h-4 shrink-0', ICON_COLOR[toast.type])} />
+      <Icon className={cn('h-5 w-5 shrink-0', ICON_COLOR[toast.type])} aria-hidden />
       <span className="flex-1">{toast.message}</span>
       <button
         onClick={() => removeToast(toast.id)}
         aria-label="Dismiss notification"
-        className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100"
+        className={iconButton({ tone: 'plain', size: 'sm' })}
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   )
@@ -56,10 +48,12 @@ function ToastRow({ toast }: { toast: Toast }) {
 export function Toaster() {
   const toasts = useMeetingStore((s) => s.toasts)
 
-  if (toasts.length === 0) return null
-
   return (
-    <div className="pointer-events-none fixed top-4 left-1/2 z-50 flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-2">
+    <div
+      aria-live="polite"
+      aria-label="Notifications"
+      className="pointer-events-none fixed left-1/2 top-20 z-50 flex w-[min(92vw,26rem)] -translate-x-1/2 flex-col gap-2"
+    >
       {toasts.map((toast) => (
         <ToastRow key={toast.id} toast={toast} />
       ))}

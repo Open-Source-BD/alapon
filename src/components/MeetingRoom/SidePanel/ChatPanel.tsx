@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send, X, Smile, CornerUpLeft, Copy, Trash2, SmilePlus, Check, CheckCheck, Paperclip, FileText, Download, MoreVertical } from 'lucide-react'
+import { Send, X, Smile, CornerUpLeft, Copy, Trash2, SmilePlus, Check, CheckCheck, Paperclip, FileText, Download, MoreHorizontal } from 'lucide-react'
 import { useMeetingStore, type ChatMessage, type ReplyRef } from '@/store/meetingStore'
 import { EmojiPicker } from '../EmojiPicker'
 import { REACTION_EMOJIS } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
+import { iconButton } from '@/components/ui/button'
 
 interface ChatPanelProps {
   // Provided by MeetingRoom's single useWebRTC instance so chat uses the same
@@ -22,14 +23,14 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
-// ✓ sent · ✓✓ delivered to everyone · ✓✓(accent) seen by everyone.
+// ✓ sent, ✓✓ delivered to everyone, ✓✓ (cobalt) seen by everyone.
 function ReceiptTicks({ msg, peerCount }: { msg: ChatMessage; peerCount: number }) {
-  if (peerCount === 0) return <Check className="h-3 w-3 text-muted" />
+  if (peerCount === 0) return <Check className="h-3.5 w-3.5 text-steel" aria-label="Sent" />
   const seen = (msg.seenBy?.length ?? 0) >= peerCount
   const delivered = (msg.deliveredTo?.length ?? 0) >= peerCount
-  if (seen) return <CheckCheck className="h-3 w-3 text-accent" />
-  if (delivered) return <CheckCheck className="h-3 w-3 text-muted" />
-  return <Check className="h-3 w-3 text-muted" />
+  if (seen) return <CheckCheck className="h-3.5 w-3.5 text-primary" aria-label="Seen by everyone" />
+  if (delivered) return <CheckCheck className="h-3.5 w-3.5 text-steel" aria-label="Delivered" />
+  return <Check className="h-3.5 w-3.5 text-steel" aria-label="Sent" />
 }
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
@@ -37,7 +38,7 @@ const URL_RE = /(https?:\/\/[^\s]+)/g
 // Render message text with clickable links. split() keeps captured URLs as
 // separate segments; test each with a non-global regex (a /g regex's lastIndex
 // makes .test() stateful/unreliable).
-function linkify(text: string) {
+function linkify(text: string, onPrimary = false) {
   return text.split(URL_RE).map((part, i) =>
     /^https?:\/\//.test(part) ? (
       <a
@@ -45,7 +46,7 @@ function linkify(text: string) {
         href={part}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent underline break-all"
+        className={cn('break-all underline underline-offset-2', onPrimary ? 'text-white' : 'text-primary-deep')}
       >
         {part}
       </a>
@@ -80,152 +81,209 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
     minute: '2-digit',
   })
 
+  const actionBtn = cn(iconButton({ tone: 'plain', size: 'sm' }))
+
   return (
-    <div className="group relative flex flex-col gap-1">
-      <div className="flex items-baseline gap-2">
-        <span className="text-xs font-semibold text-accent">
-          {isOwn ? 'You' : msg.fromName}
-        </span>
-        <span className="text-xs text-muted">{time}</span>
+    <div className={cn('group relative flex flex-col gap-1', isOwn ? 'items-end' : 'items-start')}>
+      <div className={cn('flex items-baseline gap-2 px-1', isOwn && 'flex-row-reverse')}>
+        <span className="text-xs font-bold text-ink">{isOwn ? 'You' : msg.fromName}</span>
+        <span className="text-xs text-steel">{time}</span>
         {isOwn && !msg.deleted && <ReceiptTicks msg={msg} peerCount={peerCount} />}
       </div>
 
-      {/* Quoted reply */}
-      {msg.replyTo && (
-        <div className="rounded border-l-2 border-accent/60 bg-elevated/60 px-2 py-1 text-xs text-muted">
-          <span className="font-medium text-accent">{msg.replyTo.fromName}</span>
-          <span className="ml-1 line-clamp-2">{msg.replyTo.text || '[deleted]'}</span>
-        </div>
-      )}
+      <div className={cn('relative max-w-[85%]', isOwn ? 'pl-8' : 'pr-8')}>
+        <div
+          className={cn(
+            'overflow-hidden rounded-2xl',
+            msg.file && !msg.deleted && msg.file.type.startsWith('image/')
+              ? ''
+              : isOwn
+                ? 'rounded-br-md bg-primary px-3.5 py-2 text-white'
+                : 'rounded-bl-md bg-cloud px-3.5 py-2 text-ink',
+            msg.deleted && 'bg-cloud text-steel'
+          )}
+        >
+          {/* Quoted reply */}
+          {msg.replyTo && !msg.deleted && (
+            <div
+              className={cn(
+                'mb-1.5 rounded-lg border-l-[3px] px-2 py-1 text-xs',
+                isOwn ? 'border-white/70 bg-white/15 text-white/90' : 'border-primary bg-canvas text-charcoal'
+              )}
+            >
+              <span className="font-bold">{msg.replyTo.fromName}</span>
+              <span className="ml-1 line-clamp-2">{msg.replyTo.text || 'Deleted message'}</span>
+            </div>
+          )}
 
-      {msg.deleted ? (
-        <p className="text-sm italic text-muted">🚫 This message was deleted</p>
-      ) : msg.file ? (
-        msg.file.type.startsWith('image/') ? (
-          <a href={msg.file.url} target="_blank" rel="noopener noreferrer">
-            <img
-              src={msg.file.url}
-              alt={msg.file.name}
-              className="max-h-48 max-w-full rounded-lg border border-border object-cover"
-            />
-          </a>
-        ) : (
-          <a
-            href={msg.file.url}
-            download={msg.file.name}
-            className="flex items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-sm hover:bg-border"
-          >
-            <FileText className="h-5 w-5 shrink-0 text-accent" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-text">{msg.file.name}</span>
-              <span className="text-xs text-muted">{formatBytes(msg.file.size)}</span>
-            </span>
-            <Download className="h-4 w-4 shrink-0 text-muted" />
-          </a>
-        )
-      ) : (
-        <p className="text-sm text-text break-words whitespace-pre-wrap">{linkify(msg.text)}</p>
-      )}
+          {msg.deleted ? (
+            <p className="text-sm italic text-steel">This message was deleted</p>
+          ) : msg.file ? (
+            msg.file.type.startsWith('image/') ? (
+              <a href={msg.file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open image ${msg.file.name}`}>
+                <img
+                  src={msg.file.url}
+                  alt={msg.file.name}
+                  className="max-h-56 max-w-full rounded-2xl border border-hairline-soft object-cover"
+                />
+              </a>
+            ) : (
+              <a
+                href={msg.file.url}
+                download={msg.file.name}
+                className="-mx-1 flex items-center gap-2.5 rounded-xl px-1 py-0.5 text-sm"
+                aria-label={`Download ${msg.file.name}`}
+              >
+                <span
+                  className={cn(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                    isOwn ? 'bg-white/20' : 'bg-canvas'
+                  )}
+                >
+                  <FileText className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{msg.file.name}</span>
+                  <span className={cn('text-xs', isOwn ? 'text-white/80' : 'text-steel')}>
+                    {formatBytes(msg.file.size)}
+                  </span>
+                </span>
+                <Download className="h-4 w-4 shrink-0" aria-hidden />
+              </a>
+            )
+          ) : (
+            <p className="whitespace-pre-wrap break-words text-sm leading-[1.43]">{linkify(msg.text, isOwn)}</p>
+          )}
+        </div>
+
+        {/* Message actions. A ⋯ trigger (always visible on touch, hover on desktop)
+            opens the toolbar DOWNWARD so it's never clipped by the scroll list. */}
+        {!msg.deleted && (
+          <>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Message actions"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              className={cn(
+                actionBtn,
+                'absolute top-0.5 z-10 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100',
+                isOwn ? 'left-0' : 'right-0'
+              )}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={closeMenus} aria-hidden />
+                <div
+                  role="menu"
+                  className={cn(
+                    'absolute top-9 z-30 flex items-center gap-0.5 rounded-full border border-hairline-soft bg-canvas p-1 shadow-float',
+                    isOwn ? 'left-0' : 'right-0'
+                  )}
+                >
+                  <div className="relative">
+                    <button
+                      role="menuitem"
+                      onClick={() => setReactOpen((o) => !o)}
+                      aria-label="React to message"
+                      aria-expanded={reactOpen}
+                      className={actionBtn}
+                    >
+                      <SmilePlus className="h-4 w-4" />
+                    </button>
+                    {reactOpen && (
+                      <div
+                        className={cn(
+                          'absolute top-full z-40 mt-2 flex gap-0.5 rounded-full border border-hairline-soft bg-canvas p-1 shadow-float',
+                          isOwn ? 'left-0' : 'right-0'
+                        )}
+                      >
+                        {REACTION_EMOJIS.map((e) => (
+                          <button
+                            key={e}
+                            onClick={() => {
+                              onReact(msg.id, e)
+                              closeMenus()
+                            }}
+                            aria-label={`React with ${e}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-lg transition-colors hover:bg-cloud focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                          >
+                            {e}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      onReply(msg)
+                      closeMenus()
+                    }}
+                    aria-label="Reply to message"
+                    className={actionBtn}
+                  >
+                    <CornerUpLeft className="h-4 w-4" />
+                  </button>
+                  {!msg.file && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        onCopy(msg.text)
+                        closeMenus()
+                      }}
+                      aria-label="Copy message"
+                      className={actionBtn}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </button>
+                  )}
+                  {isOwn && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        onDelete(msg.id)
+                        closeMenus()
+                      }}
+                      aria-label="Delete message for everyone"
+                      className={cn(actionBtn, 'hover:bg-critical-tint hover:text-critical')}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
 
       {/* Reaction chips */}
       {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-        <div className="flex flex-wrap gap-1 pt-0.5">
-          {Object.entries(msg.reactions).map(([emoji, uids]) => (
-            <button
-              key={emoji}
-              onClick={() => onReact(msg.id, emoji)}
-              className={cn(
-                'flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-xs transition-colors',
-                uids.includes(localUid)
-                  ? 'border-accent bg-accent/20 text-text'
-                  : 'border-border bg-elevated text-muted hover:bg-border'
-              )}
-            >
-              <span>{emoji}</span>
-              <span>{uids.length}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Message actions. A ⋯ trigger (always visible on touch, hover on desktop) opens
-          the toolbar DOWNWARD so it's never clipped by the scroll list — even for the
-          first/top message or a tall image. */}
-      {!msg.deleted && (
-        <>
-          <button
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Message actions"
-            className="absolute right-1 top-1 z-10 rounded bg-elevated/80 p-1 text-muted opacity-0 transition-opacity hover:text-text focus:outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100 max-sm:opacity-100"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
-          {menuOpen && (
-            <>
-              <div className="fixed inset-0 z-20" onClick={closeMenus} aria-hidden />
-              <div className="absolute right-1 top-8 z-30 flex items-center gap-0.5 rounded-md border border-border bg-elevated px-1 py-0.5 shadow-lg">
-                <div className="relative">
-                  <button
-                    onClick={() => setReactOpen((o) => !o)}
-                    aria-label="React to message"
-                    className="rounded p-1 text-muted hover:bg-border hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <SmilePlus className="h-4 w-4" />
-                  </button>
-                  {reactOpen && (
-                    <div className="absolute right-0 top-full z-40 mt-1 flex gap-0.5 rounded-full border border-border bg-elevated px-1.5 py-1 shadow-xl">
-                      {REACTION_EMOJIS.map((e) => (
-                        <button
-                          key={e}
-                          onClick={() => {
-                            onReact(msg.id, e)
-                            closeMenus()
-                          }}
-                          aria-label={`React ${e}`}
-                          className="rounded-full px-1 text-lg transition-transform hover:scale-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          {e}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => {
-                    onReply(msg)
-                    closeMenus()
-                  }}
-                  aria-label="Reply to message"
-                  className="rounded p-1 text-muted hover:bg-border hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <CornerUpLeft className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    onCopy(msg.text)
-                    closeMenus()
-                  }}
-                  aria-label="Copy message"
-                  className="rounded p-1 text-muted hover:bg-border hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <Copy className="h-4 w-4" />
-                </button>
-                {isOwn && (
-                  <button
-                    onClick={() => {
-                      onDelete(msg.id)
-                      closeMenus()
-                    }}
-                    aria-label="Delete message"
-                    className="rounded p-1 text-muted hover:bg-border hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+        <div className="flex flex-wrap gap-1 px-1">
+          {Object.entries(msg.reactions).map(([emoji, uids]) => {
+            const mine = uids.includes(localUid)
+            return (
+              <button
+                key={emoji}
+                onClick={() => onReact(msg.id, emoji)}
+                aria-pressed={mine}
+                aria-label={`${emoji} ${uids.length}${mine ? ', you reacted' : ''}`}
+                className={cn(
+                  'flex h-7 items-center gap-1 rounded-full border px-2 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  mine
+                    ? 'border-primary bg-primary-tint text-primary-deep'
+                    : 'border-hairline-soft bg-canvas text-charcoal hover:bg-cloud'
                 )}
-              </div>
-            </>
-          )}
-        </>
+              >
+                <span>{emoji}</span>
+                <span className="tabular-nums">{uids.length}</span>
+              </button>
+            )
+          })}
+        </div>
       )}
     </div>
   )
@@ -336,9 +394,9 @@ export function ChatPanel({
   const handleCopy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      addToast('Copied to clipboard', 'success')
+      addToast('Message copied', 'success')
     } catch {
-      addToast('Could not copy', 'error')
+      addToast('Could not copy the message', 'error')
     }
   }
 
@@ -355,22 +413,25 @@ export function ChatPanel({
           : 'Several people are typing…'
 
   return (
-    <div className="flex flex-1 min-w-0 flex-col h-full bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h3 className="font-semibold text-white">Chat</h3>
+    <div className="flex h-full min-w-0 flex-1 flex-col bg-canvas">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline-soft px-5">
+        <h2 className="text-lg font-bold text-ink">Chat</h2>
         <button
           onClick={toggleChat}
           aria-label="Close chat panel"
-          className="p-1 rounded text-muted hover:text-white hover:bg-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className={iconButton({ tone: 'plain', size: 'md' })}
         >
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Chat messages">
         {chatMessages.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-muted">
-            <p className="text-sm">No messages yet</p>
+          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+            <p className="text-sm font-bold text-ink">No messages yet</p>
+            <p className="mt-1 text-sm text-steel">
+              Messages and files go straight to people in the call and disappear when it ends.
+            </p>
           </div>
         ) : (
           <>
@@ -393,39 +454,42 @@ export function ChatPanel({
       </div>
 
       {/* Typing indicator */}
-      <div className="h-5 px-4 text-xs text-muted">{typingLabel}</div>
+      <div className="h-5 px-5 text-xs text-steel" aria-live="polite">
+        {typingLabel}
+      </div>
 
       {/* Reply bar */}
       {replyingTo && (
-        <div className="mx-4 mb-1 flex items-center justify-between gap-2 rounded border-l-2 border-accent bg-elevated px-2 py-1 text-xs">
+        <div className="mx-4 mb-2 flex items-center justify-between gap-2 rounded-xl border-l-[3px] border-primary bg-cloud py-1.5 pl-3 pr-1 text-xs">
           <div className="min-w-0">
-            <span className="font-medium text-accent">Replying to {replyingTo.fromName}</span>
-            <p className="truncate text-muted">{replyingTo.text}</p>
+            <span className="font-bold text-ink">Replying to {replyingTo.fromName}</span>
+            <p className="truncate text-steel">{replyingTo.text}</p>
           </div>
           <button
             onClick={() => setReplyingTo(null)}
             aria-label="Cancel reply"
-            className="rounded p-0.5 text-muted hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={iconButton({ tone: 'plain', size: 'sm' })}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      <div className="border-t border-border p-4">
-        <div className="flex gap-2">
+      <div className="border-t border-hairline-soft p-3">
+        <div className="flex items-end gap-1 rounded-3xl border border-hairline bg-canvas p-1 transition-colors focus-within:border-focus focus-within:shadow-[inset_0_0_0_1px_var(--color-focus)]">
           <div className="relative">
             <button
               onClick={() => setEmojiOpen((o) => !o)}
               aria-label="Insert emoji"
-              className="p-2 rounded-lg bg-elevated hover:bg-border text-muted hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              aria-expanded={emojiOpen}
+              className={iconButton({ tone: 'plain', size: 'md' })}
             >
-              <Smile className="w-4 h-4" />
+              <Smile className="h-5 w-5" />
             </button>
             {emojiOpen && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setEmojiOpen(false)} aria-hidden />
-                <div className="absolute bottom-full left-0 z-30 mb-2">
+                <div className="absolute bottom-full left-0 z-30 mb-3">
                   <EmojiPicker onSelect={insertEmoji} />
                 </div>
               </>
@@ -433,22 +497,28 @@ export function ChatPanel({
           </div>
           <button
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Attach a file"
-            className="p-2 rounded-lg bg-elevated hover:bg-border text-muted hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="Attach a file (up to 25 MB)"
+            className={iconButton({ tone: 'plain', size: 'md' })}
           >
-            <Paperclip className="w-4 h-4" />
+            <Paperclip className="h-5 w-5" />
           </button>
           <input
             ref={fileInputRef}
             type="file"
             className="hidden"
+            tabIndex={-1}
+            aria-hidden
             onChange={(e) => {
               const file = e.target.files?.[0]
               if (file) sendFile(file)
               e.target.value = ''
             }}
           />
+          <label htmlFor="chat-input" className="sr-only">
+            Message
+          </label>
           <textarea
+            id="chat-input"
             ref={inputRef}
             rows={1}
             value={messageText}
@@ -457,18 +527,22 @@ export function ChatPanel({
               autoGrow()
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
-            className="flex-1 resize-none bg-elevated text-white text-sm rounded-lg px-3 py-2 border border-border focus:outline-none focus:border-accent"
+            placeholder="Message everyone"
+            aria-describedby="chat-hint"
+            className="min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-ink placeholder:text-steel focus:outline-none"
           />
           <button
             onClick={handleSendMessage}
+            disabled={!messageText.trim()}
             aria-label="Send message"
-            className="p-2 bg-accent hover:bg-accent-hover rounded-lg text-accent-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={cn(iconButton({ size: 'md' }), 'bg-primary text-white hover:bg-primary-deep disabled:bg-cloud disabled:text-steel disabled:opacity-100')}
           >
-            <Send className="w-4 h-4" />
+            <Send className="h-4 w-4" />
           </button>
         </div>
-        <p className="text-xs text-muted mt-2">Press Shift+Enter for new line</p>
+        <p id="chat-hint" className="mt-2 px-2 text-xs text-steel">
+          Enter to send, Shift+Enter for a new line
+        </p>
       </div>
     </div>
   )

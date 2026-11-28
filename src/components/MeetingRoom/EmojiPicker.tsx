@@ -28,34 +28,38 @@ export function EmojiPicker({ onSelect, className }: EmojiPickerProps) {
   return (
     <div
       className={cn(
-        'w-72 rounded-lg border border-border bg-elevated shadow-xl',
+        'w-72 overflow-hidden rounded-2xl border border-hairline-soft bg-canvas shadow-float',
         className
       )}
     >
       {/* Search */}
-      <div className="flex items-center gap-2 border-b border-border px-2 py-1.5">
-        <Search className="h-4 w-4 shrink-0 text-muted" />
+      <div className="p-2">
+        <div className="flex h-10 items-center gap-2 rounded-full bg-cloud px-3">
+        <Search className="h-4 w-4 shrink-0 text-steel" aria-hidden />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search emoji"
           aria-label="Search emoji"
-          className="w-full bg-transparent text-sm text-text placeholder:text-muted focus:outline-none"
+          className="w-full bg-transparent text-sm text-ink placeholder:text-steel focus:outline-none"
         />
+        </div>
       </div>
 
       {/* Category tabs (hidden while searching) */}
       {!query && (
-        <div className="flex items-center gap-1 border-b border-border px-1 py-1">
+        <div className="flex items-center gap-1 border-b border-hairline-soft px-2 pb-2" role="tablist" aria-label="Emoji categories">
           {EMOJI_CATEGORIES.map((c) => (
             <button
               key={c.id}
               onClick={() => setActiveCat(c.id)}
+              role="tab"
+              aria-selected={c.id === activeCat}
               aria-label={c.label}
               title={c.label}
               className={cn(
-                'rounded p-1 text-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                c.id === activeCat ? 'bg-accent/20' : 'hover:bg-border'
+                'flex h-8 w-8 items-center justify-center rounded-full text-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                c.id === activeCat ? 'bg-primary-tint' : 'hover:bg-cloud'
               )}
             >
               {c.icon}
@@ -67,14 +71,14 @@ export function EmojiPicker({ onSelect, className }: EmojiPickerProps) {
       {/* Grid */}
       <div className="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto p-2">
         {results.length === 0 ? (
-          <p className="col-span-6 py-6 text-center text-sm text-muted">No emoji found</p>
+          <p className="col-span-6 py-6 text-center text-sm text-steel">No emoji match that search</p>
         ) : (
           results.map((emoji, i) => (
             <button
               key={`${emoji}-${i}`}
               onClick={() => onSelect(emoji)}
               aria-label={`Emoji ${emoji}`}
-              className="flex h-9 w-9 items-center justify-center rounded text-xl hover:bg-border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-xl hover:bg-cloud focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {emoji}
             </button>

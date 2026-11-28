@@ -4,6 +4,7 @@ import { useMeetingStore } from '@/store/meetingStore'
 import { MeetingRoom } from '@/components/MeetingRoom'
 import { PreJoinScreen } from '@/components/PreJoinScreen'
 import { PostCallScreen } from '@/components/PostCallScreen'
+import { Wordmark } from '@/components/Wordmark'
 
 function App() {
   const [mounted, setMounted] = useState(false)
@@ -17,11 +18,8 @@ function App() {
 
   if (!mounted) {
     return (
-      <div className="w-full h-screen bg-base flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="font-display text-5xl font-bold text-text mb-4">Alapon</h1>
-          <p className="text-muted text-lg">Initializing...</p>
-        </div>
+      <div className="flex h-screen w-full items-center justify-center bg-cloud" role="status" aria-label="Loading Alapon">
+        <Wordmark />
       </div>
     )
   }

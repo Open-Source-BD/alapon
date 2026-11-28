@@ -3,6 +3,7 @@ import { MicOff, Loader2, Hand, Pin, PinOff, MonitorUp } from 'lucide-react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
 import { SignalBars } from './SignalBars'
 import { cn } from '@/lib/utils'
+import { iconButton } from '@/components/ui/button'
 
 interface VideoTileProps {
   name: string
@@ -74,7 +75,10 @@ export function VideoTile({
 
   // Generate initials avatar
   const initials = name
-    .split(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
     .map((n) => n[0])
     .join('')
     .toUpperCase()
@@ -87,15 +91,19 @@ export function VideoTile({
     !isLocal &&
     (connectionState === 'disconnected' || connectionState === 'failed')
 
+  const displayName = isLocal ? `${name} (you)` : name
+
   return (
     <div
       onClick={canSpotlight ? toggleSpotlight : undefined}
-      title={canSpotlight ? `Spotlight ${name}` : undefined}
-      aria-label={canSpotlight ? `Spotlight ${name}` : undefined}
+      title={canSpotlight ? (isPinned ? `Unpin ${name}` : `Spotlight ${name}`) : undefined}
+      role="group"
+      aria-label={`${displayName}${isAudioMuted ? ', muted' : ''}${isVideoOff ? ', camera off' : ''}${isActiveSpeaker ? ', speaking' : ''}`}
       className={cn(
-        'group relative w-full h-full bg-surface rounded-lg overflow-hidden',
+        'group relative h-full w-full overflow-hidden bg-stage-raised',
+        compact ? 'rounded-2xl' : 'rounded-2xl sm:rounded-3xl',
         canSpotlight && 'cursor-pointer',
-        isActiveSpeaker && 'ring-2 ring-accent ring-offset-2 ring-offset-base'
+        isActiveSpeaker && 'ring-[3px] ring-inset ring-primary-soft'
       )}
     >
       {/* Keep the media element mounted whenever a stream exists so its AUDIO
@@ -110,10 +118,10 @@ export function VideoTile({
           playsInline
           muted={isLocal}
           className={cn(
-            'w-full h-full',
+            'h-full w-full',
             // Screens are letterboxed (object-contain) and never mirrored; camera
             // tiles fill (object-cover) and the local camera is mirrored.
-            isScreen ? 'object-contain bg-black' : 'object-cover',
+            isScreen ? 'bg-stage object-contain' : 'object-cover',
             isLocal && !isScreen && !inPiP && 'scale-x-[-1]',
             // A shared screen stays visible even if the camera was off.
             isVideoOff && !isScreen && 'hidden'
@@ -122,33 +130,33 @@ export function VideoTile({
       )}
 
       {((isVideoOff && !isScreen) || !stream) && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-elevated to-surface">
+        <div className="absolute inset-0 flex items-center justify-center bg-stage-raised">
           <div className="text-center">
             {isConnecting ? (
-              <div className="flex flex-col items-center gap-4">
-                <Loader2 className="w-12 h-12 text-accent animate-spin" />
-                <p className="text-muted text-sm">Connecting...</p>
+              <div className="flex flex-col items-center gap-3" role="status">
+                <Loader2 className={cn('animate-spin text-primary-soft', compact ? 'h-6 w-6' : 'h-10 w-10')} aria-hidden />
+                {!compact && <p className="text-sm text-stage-muted">Connecting…</p>}
               </div>
             ) : isReconnecting ? (
-              <div className="flex flex-col items-center gap-4">
-                <Loader2 className="w-12 h-12 text-warn animate-spin" />
-                <p className="text-warn text-sm">Reconnecting...</p>
+              <div className="flex flex-col items-center gap-3" role="status">
+                <Loader2 className={cn('animate-spin text-warning', compact ? 'h-6 w-6' : 'h-10 w-10')} aria-hidden />
+                {!compact && <p className="text-sm text-warning">Reconnecting…</p>}
               </div>
             ) : (
               <>
                 <div
                   className={cn(
-                    'rounded-full bg-elevated flex items-center justify-center mx-auto',
-                    compact ? 'w-12 h-12' : 'w-20 h-20 mb-4'
+                    'mx-auto flex items-center justify-center rounded-full bg-primary',
+                    compact ? 'h-12 w-12' : 'mb-3 h-20 w-20 sm:h-24 sm:w-24'
                   )}
                 >
-                  <span className={cn('font-bold text-white', compact ? 'text-base' : 'text-3xl')}>
+                  <span className={cn('font-semibold text-white', compact ? 'text-base' : 'text-2xl sm:text-3xl')}>
                     {initials}
                   </span>
                 </div>
                 {!compact && (
-                  <p className="text-muted text-sm">
-                    {isVideoOff ? 'Camera off' : 'Waiting for video...'}
+                  <p className="text-sm text-stage-muted">
+                    {isVideoOff ? 'Camera off' : 'Waiting for video…'}
                   </p>
                 )}
               </>
@@ -157,20 +165,26 @@ export function VideoTile({
         </div>
       )}
 
-      {/* Presenting badge */}
-      {isScreen && !compact && (
-        <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink shadow-lg">
-          <MonitorUp className="w-3.5 h-3.5" />
-          Presenting
-        </div>
-      )}
-
-      {/* Raised hand */}
-      {isHandRaised && (
-        <div className="absolute top-2 left-2 flex items-center justify-center rounded-full bg-warn p-1.5 shadow-lg">
-          <Hand className={cn('text-accent-ink', compact ? 'w-3 h-3' : 'w-4 h-4')} />
-        </div>
-      )}
+      {/* Top-left badges: presenting and raised hand */}
+      <div className={cn('absolute flex items-center gap-1.5', compact ? 'left-1.5 top-1.5' : 'left-3 top-3')}>
+        {isScreen && !compact && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-ink">
+            <MonitorUp className="h-3.5 w-3.5" aria-hidden />
+            Presenting
+          </span>
+        )}
+        {isHandRaised && (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full bg-warning text-xs font-bold text-ink',
+              compact ? 'p-1' : 'px-2.5 py-1'
+            )}
+          >
+            <Hand className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} aria-hidden />
+            {!compact && 'Hand raised'}
+          </span>
+        )}
+      </div>
 
       {/* Pin / spotlight control (shows on hover; always tappable on touch) */}
       {showPin && (
@@ -179,33 +193,38 @@ export function VideoTile({
             e.stopPropagation()
             toggleSpotlight()
           }}
-          aria-label={isPinned ? 'Unpin from spotlight' : 'Pin to spotlight'}
+          aria-label={isPinned ? `Unpin ${name}` : `Pin ${name} to spotlight`}
+          aria-pressed={isPinned}
           className={cn(
-            'absolute top-2 right-2 rounded-full bg-black/50 p-1.5 text-white transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-black/70',
-            isPinned ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+            iconButton({ tone: 'overlay', size: 'sm' }),
+            'absolute right-3 top-3 transition-opacity',
+            isPinned ? 'opacity-100' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100'
           )}
         >
-          {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+          {isPinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
         </button>
       )}
 
-      {/* Name overlay */}
-      <div className={cn('absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent', compact ? 'p-1.5' : 'p-3')}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <p className={cn('text-white font-medium truncate', compact ? 'text-xs' : 'text-sm')}>
-              {isLocal ? `${name} (You)` : name}
-            </p>
-          </div>
-          <div className="ml-2 flex flex-shrink-0 items-center gap-2">
-            {!isLocal && quality && quality !== 'good' && <SignalBars quality={quality} />}
-            {isAudioMuted && (
-              <MicOff className={cn('text-danger', compact ? 'w-3 h-3' : 'w-4 h-4')} />
-            )}
-          </div>
-        </div>
+      {/* Name chip */}
+      <div
+        className={cn(
+          'absolute flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full bg-ink/55 text-white backdrop-blur',
+          compact ? 'bottom-1.5 left-1.5 py-0.5 pl-2 pr-1' : 'bottom-3 left-3 py-1 pl-3 pr-1.5'
+        )}
+      >
+        <span className={cn('truncate font-semibold', compact ? 'text-xs' : 'text-sm')}>{displayName}</span>
+        {!isLocal && quality && quality !== 'good' && <SignalBars quality={quality} className="mx-0.5" />}
+        {isAudioMuted ? (
+          <span
+            className={cn('flex shrink-0 items-center justify-center rounded-full bg-critical', compact ? 'h-4 w-4' : 'h-6 w-6')}
+            aria-hidden
+          >
+            <MicOff className={compact ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5'} />
+          </span>
+        ) : (
+          <span className={compact ? 'w-0.5' : 'w-1'} aria-hidden />
+        )}
       </div>
-
     </div>
   )
 }

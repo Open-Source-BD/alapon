@@ -75,7 +75,7 @@ export function VideoGrid() {
   )
 
   const wrap = (children: React.ReactNode, scroll = false) => (
-    <div className={`flex-1 bg-surface p-2 sm:p-4 min-h-0 ${scroll ? 'overflow-auto' : ''}`}>
+    <div className={`min-h-0 flex-1 p-2 sm:p-3 ${scroll ? 'overflow-auto' : ''}`}>
       {children}
     </div>
   )
@@ -90,11 +90,11 @@ export function VideoGrid() {
       <div className="relative h-full w-full">
         <div className="h-full w-full">{tile(pinned, { pinnable: true })}</div>
         {others.length > 0 && (
-          <div className="absolute bottom-3 right-3 z-10 flex max-w-[70%] gap-2 overflow-x-auto">
+          <div className="absolute bottom-4 right-4 z-10 flex max-w-[70%] gap-2 overflow-x-auto">
             {others.map((t) => (
               <div
                 key={t.uid}
-                className="h-24 w-32 flex-shrink-0 overflow-hidden rounded-lg shadow-xl ring-1 ring-white/15"
+                className="h-24 w-36 flex-shrink-0 overflow-hidden rounded-2xl shadow-float ring-1 ring-white/10"
               >
                 {tile(t, { compact: true, pinnable: true })}
               </div>
@@ -110,7 +110,7 @@ export function VideoGrid() {
     return wrap(
       <div className="relative h-full w-full">
         <div className="h-full w-full">{tile(peerData[0], { pinnable: true })}</div>
-        <div className="absolute bottom-4 right-4 z-10 h-40 w-28 overflow-hidden rounded-lg shadow-xl ring-1 ring-white/15 sm:h-32 sm:w-44">
+        <div className="absolute bottom-4 right-4 z-10 h-40 w-28 overflow-hidden rounded-2xl shadow-float ring-1 ring-white/10 sm:h-32 sm:w-48">
           {tile(localData, { compact: true })}
         </div>
       </div>
@@ -125,7 +125,7 @@ export function VideoGrid() {
   // Gallery grid (forced 'grid' layout, or 2+ peers in auto).
   return wrap(
     <div
-      className="h-full grid gap-2"
+      className="grid h-full gap-2 sm:gap-3"
       style={{
         gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
         gridAutoRows: 'minmax(0, 1fr)',
