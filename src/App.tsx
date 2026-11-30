@@ -5,6 +5,7 @@ import { MeetingRoom } from '@/components/MeetingRoom'
 import { PreJoinScreen } from '@/components/PreJoinScreen'
 import { PostCallScreen } from '@/components/PostCallScreen'
 import { Wordmark } from '@/components/Wordmark'
+import { Loading } from '@/components/expressive/loading'
 
 function App() {
   const [mounted, setMounted] = useState(false)
@@ -18,8 +19,13 @@ function App() {
 
   if (!mounted) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-cloud" role="status" aria-label="Loading Alapon">
+      <div
+        className="flex h-dvh w-full flex-col items-center justify-center gap-6 bg-surface"
+        role="status"
+        aria-label="Loading Alapon"
+      >
         <Wordmark />
+        <Loading variant="morph" size={48} aria-hidden />
       </div>
     )
   }
