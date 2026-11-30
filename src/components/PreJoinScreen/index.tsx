@@ -1,27 +1,22 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import {
-  Video,
-  VideoOff,
-  Mic,
-  MicOff,
-  RefreshCw,
-  Link2,
-  Check,
-  Waypoints,
-  UserRound,
-  HardDrive,
-  ChevronDown,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, Check, HardDrive, Link2, ShieldCheck, UserRound } from 'lucide-react'
 import { nanoid } from 'nanoid'
 import { get, child } from 'firebase/database'
 import { useMeetingStore } from '@/store/meetingStore'
 import { useMediaStream } from '@/hooks/useMediaStream'
+import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useRoomPreview } from '@/hooks/useRoomPreview'
 import { deriveRoomKey } from '@/lib/crypto'
 import { roomRef } from '@/lib/firebase'
 import { MAX_PARTICIPANTS } from '@/lib/constants'
-import { button, iconButton } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { describePresence } from '@/lib/presence'
+import { Button } from '@/components/expressive/button'
+import { TextField } from '@/components/expressive/text-field'
+import { AvatarGroup } from '@/components/expressive/avatar'
+import { PersonAvatar } from '@/components/PersonAvatar'
 import { Wordmark } from '@/components/Wordmark'
+import { Preview } from './Preview'
+import { DeviceSettings } from './DeviceSettings'
 
 interface PreJoinScreenProps {
   roomId?: string
@@ -32,63 +27,6 @@ function generateRoomCode(): string {
   const segment = (n: number) =>
     Array.from({ length: n }, () => chars[Math.floor(Math.random() * 26)]).join('')
   return `${segment(3)}-${segment(4)}-${segment(3)}`
-}
-
-function initialsOf(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase() || ''
-  )
-}
-
-const inputClass =
-  'h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-base text-ink placeholder:text-steel transition-colors focus:border-focus focus:outline-none focus:shadow-[inset_0_0_0_1px_var(--color-focus)] aria-[invalid=true]:border-critical'
-
-function DeviceSelect({
-  label,
-  value,
-  devices,
-  fallback,
-  onChange,
-}: {
-  label: string
-  value: string
-  devices: MediaDeviceInfo[]
-  fallback: string
-  onChange: (id: string) => void
-}) {
-  const id = useId()
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-charcoal">
-        {label}
-      </label>
-      <div className="relative">
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={cn(inputClass, 'appearance-none truncate pr-9 text-sm')}
-        >
-          {devices.map((d) => (
-            <option key={d.deviceId} value={d.deviceId}>
-              {d.label || fallback}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-steel"
-        />
-      </div>
-    </div>
-  )
 }
 
 export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
@@ -102,10 +40,9 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
   const [selectedCamera, setSelectedCamera] = useState('')
   const [selectedMic, setSelectedMic] = useState('')
 
-  const videoRef = useRef<HTMLVideoElement>(null)
   const mediaStream = useMediaStream()
-  const nameId = useId()
-  const errorId = useId()
+  const breakpoint = useBreakpoint()
+  const presentNames = useRoomPreview(initialRoomId)
 
   const setLocalName = useMeetingStore((s) => s.setLocalName)
   const setRoomId = useMeetingStore((s) => s.setRoomId)
@@ -133,12 +70,6 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
     startMedia()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  useEffect(() => {
-    if (videoRef.current && localStream) {
-      videoRef.current.srcObject = localStream
-    }
-  }, [localStream])
 
   // Populate device lists once we have a stream (labels are only available after
   // permission is granted).
@@ -246,215 +177,159 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
   }
 
   const isJoining = !!initialRoomId
-  const initials = initialsOf(name)
   const submit = () => handleJoin(!isJoining)
+  const joinLabel = isLoading
+    ? isJoining
+      ? 'Joining…'
+      : 'Starting…'
+    : isJoining
+      ? 'Join now'
+      : 'Start meeting'
 
   return (
-    <div className="flex min-h-screen flex-col bg-cloud">
-      <header className="sticky top-0 z-10 border-b border-hairline-soft bg-canvas">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 sm:px-8">
-          <Wordmark />
-          <p className="hidden text-sm text-steel sm:block">
+    <div className="flex min-h-dvh flex-col bg-surface pb-[env(safe-area-inset-bottom)] text-on-surface">
+      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 sm:px-8 sm:pt-6">
+        <Wordmark />
+        {isJoining ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-pill border border-outline-variant px-3 py-1.5 text-label-large text-on-surface-variant">
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            <span className="truncate tabular-nums">{initialRoomId}</span>
+          </span>
+        ) : (
+          <span className="hidden text-body-medium text-on-surface-variant sm:block">
             Up to {MAX_PARTICIPANTS} people, connected directly
-          </p>
-        </div>
+          </span>
+        )}
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-8 lg:py-12">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
-          {/* Preview — the camera is the hero, framed like a photo card. */}
-          <section aria-label="Camera preview" className="flex flex-col gap-4">
-            <div className="relative aspect-video overflow-hidden rounded-3xl bg-stage sm:rounded-[32px]">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                aria-label="Your camera preview"
-                className={cn('h-full w-full scale-x-[-1] object-cover', cameraOff && 'invisible')}
-              />
+      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 content-start gap-5 px-4 py-3 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10 lg:py-10">
+        <div className="flex flex-col gap-4">
+          <Preview
+            stream={localStream}
+            name={name}
+            micOn={!micMuted}
+            cameraOn={!cameraOff}
+            error={mediaError}
+            onToggleMic={mediaStream.toggleAudio}
+            onToggleCamera={mediaStream.toggleVideo}
+            onRetry={startMedia}
+          />
+          {breakpoint === 'desktop' && (
+            <DeviceSettings
+              defaultOpen
+              cameras={cameras}
+              mics={mics}
+              selectedCamera={selectedCamera}
+              selectedMic={selectedMic}
+              onCameraChange={handleCameraChange}
+              onMicChange={handleMicChange}
+            />
+          )}
+        </div>
 
-              {cameraOff && !mediaError && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-stage-raised text-2xl font-semibold text-white sm:h-24 sm:w-24 sm:text-3xl">
-                    {initials || <UserRound className="h-9 w-9 text-stage-muted" aria-hidden />}
-                  </div>
-                  <p className="text-sm text-stage-muted">Your camera is off</p>
-                </div>
-              )}
-
-              {/* Non-destructive error overlay with retry — keeps the layout. */}
-              {mediaError && (
-                <div
-                  role="alert"
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-stage px-6 text-center"
-                >
-                  <p className="max-w-sm text-sm text-white">{mediaError}</p>
-                  <button onClick={startMedia} className={button({ variant: 'ink', size: 'sm' })}>
-                    <RefreshCw className="h-4 w-4" aria-hidden /> Try again
-                  </button>
-                </div>
-              )}
-
-              {name.trim() && !cameraOff && (
-                <span className="absolute left-4 top-4 max-w-[60%] truncate rounded-full bg-ink/55 px-3 py-1 text-sm font-medium text-white backdrop-blur">
-                  {name.trim()}
-                </span>
-              )}
-
-              <div
-                role="toolbar"
-                aria-label="Preview controls"
-                className="absolute inset-x-0 bottom-4 flex justify-center gap-3"
-              >
-                <button
-                  onClick={mediaStream.toggleAudio}
-                  aria-pressed={micMuted}
-                  aria-label={micMuted ? 'Turn on microphone' : 'Turn off microphone'}
-                  title={micMuted ? 'Turn on microphone' : 'Turn off microphone'}
-                  className={iconButton({ tone: micMuted ? 'critical' : 'overlay', size: 'lg' })}
-                >
-                  {micMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                </button>
-                <button
-                  onClick={mediaStream.toggleVideo}
-                  aria-pressed={cameraOff}
-                  aria-label={cameraOff ? 'Turn on camera' : 'Turn off camera'}
-                  title={cameraOff ? 'Turn on camera' : 'Turn off camera'}
-                  className={iconButton({ tone: cameraOff ? 'critical' : 'overlay', size: 'lg' })}
-                >
-                  {cameraOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
-                </button>
-              </div>
-            </div>
-
-            {(cameras.length > 1 || mics.length > 1) && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {cameras.length > 1 && (
-                  <DeviceSelect
-                    label="Camera"
-                    value={selectedCamera}
-                    devices={cameras}
-                    fallback="Camera"
-                    onChange={handleCameraChange}
-                  />
-                )}
-                {mics.length > 1 && (
-                  <DeviceSelect
-                    label="Microphone"
-                    value={selectedMic}
-                    devices={mics}
-                    fallback="Microphone"
-                    onChange={handleMicChange}
-                  />
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* Join rail */}
-          <section
-            aria-labelledby="prejoin-title"
-            className="rounded-2xl border border-hairline-soft bg-canvas p-6 shadow-raised sm:p-8 lg:sticky lg:top-24"
-          >
-            <h1 id="prejoin-title" className="text-[28px] font-medium leading-[1.21] text-ink sm:text-4xl sm:leading-[1.28]">
+        <section aria-labelledby="prejoin-title" className="flex flex-col gap-5 lg:sticky lg:top-10 lg:rounded-shape-extra-large lg:bg-surface-container-low lg:p-8">
+          <div>
+            <h1 id="prejoin-title" className="text-headline-medium text-on-surface sm:text-headline-large">
               {isJoining ? 'Ready to join?' : 'Start a meeting'}
             </h1>
-            <p className="mt-2 text-base leading-normal text-charcoal">
-              {isJoining
-                ? 'Check your camera and microphone, then join.'
-                : 'You get a link to share. Calls go straight between devices.'}
-            </p>
-
-            <form
-              className="mt-6"
-              onSubmit={(e) => {
-                e.preventDefault()
-                submit()
-              }}
-              noValidate
-            >
-              <label htmlFor={nameId} className="mb-1.5 block text-sm font-semibold text-charcoal">
-                Your name
-              </label>
-              <input
-                id={nameId}
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="How others will see you"
-                autoComplete="name"
-                maxLength={64}
-                required
-                aria-invalid={!!error}
-                aria-describedby={error ? errorId : undefined}
-                className={inputClass}
-              />
-              {error && (
-                <p id={errorId} role="alert" className="mt-2 text-sm text-critical">
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={isLoading || !name.trim()}
-                className={cn(button({ variant: 'primary', size: 'lg' }), 'mt-5 w-full')}
-              >
-                {isLoading
-                  ? isJoining
-                    ? 'Joining…'
-                    : 'Starting…'
-                  : isJoining
-                    ? 'Join meeting'
-                    : 'Start meeting'}
-              </button>
-            </form>
-
-            {isJoining && (
-              <div className="mt-6">
-                <p className="mb-1.5 text-sm font-semibold text-charcoal">Meeting code</p>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-11 min-w-0 flex-1 items-center rounded-lg bg-cloud px-3 text-sm font-medium tabular-nums text-ink">
-                    <span className="truncate">{initialRoomId}</span>
-                  </span>
-                  <button
-                    onClick={handleCopyLink}
-                    aria-live="polite"
-                    className={button({ variant: 'ghost', size: 'md' })}
-                  >
-                    {copied ? <Check className="h-4 w-4" aria-hidden /> : <Link2 className="h-4 w-4" aria-hidden />}
-                    {copied ? 'Copied' : 'Copy link'}
-                  </button>
-                </div>
+            {isJoining && presentNames ? (
+              <div className="mt-2 flex items-center gap-2 text-body-medium text-on-surface-variant">
+                {presentNames.length > 0 && (
+                  <AvatarGroup size="xs" max={3}>
+                    {presentNames.map((n, i) => (
+                      <PersonAvatar key={i} name={n} size="xs" />
+                    ))}
+                  </AvatarGroup>
+                )}
+                <span>{describePresence(presentNames)}</span>
               </div>
+            ) : (
+              <p className="mt-2 text-body-medium text-on-surface-variant">
+                {isJoining
+                  ? 'Check your camera and microphone, then join.'
+                  : 'You get a link to share. Calls go straight between devices.'}
+              </p>
             )}
+          </div>
 
-            <ul className="mt-8 space-y-4 border-t border-hairline-soft pt-6">
-              <li className="flex gap-3">
-                <Waypoints className="mt-0.5 h-5 w-5 shrink-0 text-ink" aria-hidden />
-                <div>
-                  <p className="text-sm font-bold text-ink">Direct between devices</p>
-                  <p className="text-sm text-steel">Audio, video and chat go peer to peer, encrypted in transit.</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <UserRound className="mt-0.5 h-5 w-5 shrink-0 text-ink" aria-hidden />
-                <div>
-                  <p className="text-sm font-bold text-ink">No account</p>
-                  <p className="text-sm text-steel">Anyone with the link can join with just a name.</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <HardDrive className="mt-0.5 h-5 w-5 shrink-0 text-ink" aria-hidden />
-                <div>
-                  <p className="text-sm font-bold text-ink">Stays on your device</p>
-                  <p className="text-sm text-steel">Background blur and recordings are processed locally.</p>
-                </div>
-              </li>
-            </ul>
-          </section>
-        </div>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+            noValidate
+          >
+            <TextField
+              label="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              maxLength={64}
+              required
+              invalid={!!error}
+              errorText={error}
+              supportingText="How others will see you"
+            />
+            <Button
+              type="submit"
+              size="md"
+              disabled={isLoading || !name.trim()}
+              className="w-full"
+            >
+              {joinLabel}
+              {!isLoading && <ArrowRight aria-hidden />}
+            </Button>
+            {isJoining && (
+              <Button
+                type="button"
+                variant="text"
+                size="sm"
+                onClick={handleCopyLink}
+                aria-live="polite"
+                icon={copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+                className="self-center"
+              >
+                {copied ? 'Link copied' : 'Copy invite link'}
+              </Button>
+            )}
+          </form>
+
+          {breakpoint !== 'desktop' && (
+            <DeviceSettings
+              defaultOpen={false}
+              cameras={cameras}
+              mics={mics}
+              selectedCamera={selectedCamera}
+              selectedMic={selectedMic}
+              onCameraChange={handleCameraChange}
+              onMicChange={handleMicChange}
+            />
+          )}
+
+          <ul className="flex flex-col gap-3 border-t border-outline-variant pt-5 text-body-small text-on-surface-variant">
+            <li className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                <b className="font-semibold text-on-surface">Direct between devices.</b> Audio, video and chat go peer to
+                peer, encrypted in transit.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <UserRound className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                <b className="font-semibold text-on-surface">No account.</b> Anyone with the link can join with just a name.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <HardDrive className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                <b className="font-semibold text-on-surface">Stays on your device.</b> Background blur and recordings are
+                processed on your device.
+              </span>
+            </li>
+          </ul>
+        </section>
       </main>
     </div>
   )
