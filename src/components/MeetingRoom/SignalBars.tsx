@@ -15,7 +15,7 @@ export function SignalBars({
 }) {
   const level = quality === 'good' ? 3 : quality === 'fair' ? 2 : 1
   const color =
-    quality === 'good' ? 'bg-success' : quality === 'fair' ? 'bg-warning' : 'bg-critical'
+    quality === 'good' ? 'bg-good' : quality === 'fair' ? 'bg-warn' : 'bg-error'
 
   return (
     <div
@@ -27,7 +27,7 @@ export function SignalBars({
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className={cn('w-1 rounded-sm', i < level ? color : onDark ? 'bg-white/25' : 'bg-hairline')}
+          className={cn('w-1 rounded-sm', i < level ? color : onDark ? 'bg-on-stage/25' : 'bg-outline-variant')}
           style={{ height: `${(i + 1) * 4}px` }}
         />
       ))}

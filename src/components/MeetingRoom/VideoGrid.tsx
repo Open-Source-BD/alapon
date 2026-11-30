@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
+import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { computeStageLayout } from '@/lib/stageLayout'
+import { cn } from '@/lib/utils'
 import { VideoTile } from './VideoTile'
 
 interface TileData {
@@ -13,12 +17,7 @@ interface TileData {
   quality?: ConnectionQuality
 }
 
-// Layout:
-//   layout 'grid'           → gallery of everyone
-//   pinnedUid set           → pinned fills the stage, others in a filmstrip
-//   else (auto): 0 remote   → you fill the stage
-//                1 remote   → other fills the stage, you pin as a PiP
-//                2+ remote  → gallery grid
+// Which tiles go where is decided by computeStageLayout (src/lib/stageLayout.ts).
 export function VideoGrid() {
   const localUid = useMeetingStore((s) => s.localUid)
   const localName = useMeetingStore((s) => s.localName)
@@ -31,6 +30,8 @@ export function VideoGrid() {
   const pinnedUid = useMeetingStore((s) => s.pinnedUid)
   const presentingUid = useMeetingStore((s) => s.presentingUid)
   const layout = useMeetingStore((s) => s.layout)
+  const breakpoint = useBreakpoint()
+  const isPhone = breakpoint === 'phone'
 
   const localData: TileData = {
     uid: localUid,
@@ -74,66 +75,89 @@ export function VideoGrid() {
     />
   )
 
-  const wrap = (children: React.ReactNode, scroll = false) => (
-    <div className={`min-h-0 flex-1 p-2 sm:p-3 ${scroll ? 'overflow-auto' : ''}`}>
-      {children}
-    </div>
-  )
+  const byUid = new Map(allTiles.map((t) => [t.uid, t]))
+  const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean } = {}) => {
+    const t = byUid.get(uid)
+    return t ? tile(t, opts) : null
+  }
 
-  // Spotlight: an explicit pin wins; otherwise the active presenter (screen share)
-  // fills the stage and everyone else sits in a filmstrip.
-  const spotlightUid = pinnedUid ?? presentingUid
-  const pinned = spotlightUid ? allTiles.find((t) => t.uid === spotlightUid) : undefined
-  if (pinned && layout !== 'grid') {
-    const others = allTiles.filter((t) => t.uid !== pinned.uid)
-    return wrap(
-      <div className="relative h-full w-full">
-        <div className="h-full w-full">{tile(pinned, { pinnable: true })}</div>
-        {others.length > 0 && (
-          <div className="absolute bottom-4 right-4 z-10 flex max-w-[70%] gap-2 overflow-x-auto">
-            {others.map((t) => (
-              <div
-                key={t.uid}
-                className="h-24 w-36 flex-shrink-0 overflow-hidden rounded-2xl shadow-float ring-1 ring-white/10"
-              >
-                {tile(t, { compact: true, pinnable: true })}
+  const stage = computeStageLayout({
+    breakpoint,
+    selfUid: localUid,
+    peerUids: peerData.map((p) => p.uid),
+    pinnedUid,
+    presentingUid,
+    layout,
+  })
+
+  // Self-view in the corner: portrait on phones, landscape elsewhere.
+  const pip = (uid: string | null) =>
+    uid && (
+      <div
+        className={cn(
+          'absolute bottom-3 right-3 z-10 overflow-hidden rounded-shape-large shadow-elevation-3 ring-2 ring-stage',
+          isPhone ? 'h-32 w-24' : 'h-28 w-48 lg:h-32 lg:w-56',
+        )}
+      >
+        {render(uid, { compact: true })}
+      </div>
+    )
+
+  const frame = (children: ReactNode) => <div className="relative min-h-0 flex-1 p-1.5 sm:p-2">{children}</div>
+
+  switch (stage.kind) {
+    case 'solo':
+      return frame(render(stage.main))
+
+    case 'stack':
+      return frame(
+        <div className="relative flex h-full flex-col gap-2">
+          {stage.tiles.map((uid) => (
+            <div key={uid} className="min-h-0 flex-1">
+              {render(uid, { pinnable: true })}
+            </div>
+          ))}
+          {pip(stage.pip)}
+        </div>,
+      )
+
+    case 'grid':
+      return frame(
+        <div className="relative h-full">
+          <div
+            className="grid h-full gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${stage.cols}, minmax(0, 1fr))`,
+              gridAutoRows: 'minmax(0, 1fr)',
+            }}
+          >
+            {stage.tiles.map((uid) => (
+              <div key={uid} className="min-h-0">
+                {render(uid, { pinnable: true })}
               </div>
             ))}
           </div>
-        )}
-      </div>
-    )
-  }
+          {pip(stage.pip)}
+        </div>,
+      )
 
-  // Auto 1:1 — remote fills the screen, self pins as picture-in-picture.
-  if (layout !== 'grid' && peerData.length === 1) {
-    return wrap(
-      <div className="relative h-full w-full">
-        <div className="h-full w-full">{tile(peerData[0], { pinnable: true })}</div>
-        <div className="absolute bottom-4 right-4 z-10 h-40 w-28 overflow-hidden rounded-2xl shadow-float ring-1 ring-white/10 sm:h-32 sm:w-48">
-          {tile(localData, { compact: true })}
-        </div>
-      </div>
-    )
+    case 'spotlight':
+      return frame(
+        <div className="flex h-full flex-col gap-2">
+          <div className="relative min-h-0 flex-1">
+            {render(stage.main, { pinnable: true })}
+            {pip(stage.pip)}
+          </div>
+          {stage.strip.length > 0 && (
+            <div className="flex h-24 shrink-0 gap-2 overflow-x-auto sm:h-28" aria-label="Other participants">
+              {stage.strip.map((uid) => (
+                <div key={uid} className="aspect-[4/3] h-full shrink-0">
+                  {render(uid, { compact: true, pinnable: true })}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>,
+      )
   }
-
-  // Auto alone — your own video fills the stage.
-  if (layout !== 'grid' && peerData.length === 0) {
-    return wrap(<div className="h-full w-full">{tile(localData)}</div>)
-  }
-
-  // Gallery grid (forced 'grid' layout, or 2+ peers in auto).
-  return wrap(
-    <div
-      className="grid h-full gap-2 sm:gap-3"
-      style={{
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-        gridAutoRows: 'minmax(0, 1fr)',
-        minHeight: '100%',
-      }}
-    >
-      {allTiles.map((t) => tile(t, { pinnable: true }))}
-    </div>,
-    true
-  )
 }

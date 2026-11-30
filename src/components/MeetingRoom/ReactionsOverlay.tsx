@@ -5,6 +5,9 @@ const LIFETIME_MS = 4000
 
 function FloatingReaction({ reaction }: { reaction: Reaction }) {
   const removeReaction = useMeetingStore((s) => s.removeReaction)
+  const name = useMeetingStore((s) =>
+    reaction.uid === s.localUid ? 'You' : (s.peers[reaction.uid]?.name ?? ''),
+  )
 
   useEffect(() => {
     const id = setTimeout(() => removeReaction(reaction.id), LIFETIME_MS)
@@ -18,13 +21,18 @@ function FloatingReaction({ reaction }: { reaction: Reaction }) {
 
   return (
     <span
-      className="absolute bottom-24 text-4xl select-none"
+      className="absolute bottom-24 flex select-none flex-col items-center gap-1"
       style={{
         left: `${leftPct}%`,
         animation: `reaction-float ${LIFETIME_MS}ms ease-out forwards`,
       }}
     >
-      {reaction.emoji}
+      <span className="text-4xl">{reaction.emoji}</span>
+      {name && (
+        <span className="max-w-24 truncate rounded-pill bg-scrim/50 px-2 py-0.5 text-label-small text-on-stage">
+          {name}
+        </span>
+      )}
     </span>
   )
 }

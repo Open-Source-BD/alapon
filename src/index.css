@@ -14,6 +14,10 @@
   --color-on-stage-muted: var(--app-on-stage-muted);
   --color-stage-ring: var(--app-stage-ring);
   --radius-tile: var(--app-radius-tile);
+  /* Status colors that M3 has no role for (same in every theme). */
+  --color-warn: #f7c64a; /* raised hand, reconnecting */
+  --color-on-warn: #3a2a00;
+  --color-good: #6dd58c; /* good connection */
   --font-sans: var(--ex-font-plain);
 }
 

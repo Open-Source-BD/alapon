@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { MicOff, Loader2, Hand, Pin, PinOff, MonitorUp } from 'lucide-react'
+import { AudioLines, Hand, MicOff, MonitorUp, Pin, PinOff } from 'lucide-react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
+import { IconButton } from '@/components/expressive/icon-button'
+import { Loading } from '@/components/expressive/loading'
+import { PersonAvatar } from '@/components/PersonAvatar'
 import { SignalBars } from './SignalBars'
 import { cn } from '@/lib/utils'
-import { iconButton } from '@/components/ui/button'
 
 interface VideoTileProps {
   name: string
@@ -73,16 +75,6 @@ export function VideoTile({
     }
   }, [])
 
-  // Generate initials avatar
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-
   // Remote peers only. 'completed' is an ICE state, not a peer-connection state,
   // so it is intentionally absent here.
   const isConnecting =
@@ -100,10 +92,11 @@ export function VideoTile({
       role="group"
       aria-label={`${displayName}${isAudioMuted ? ', muted' : ''}${isVideoOff ? ', camera off' : ''}${isActiveSpeaker ? ', speaking' : ''}`}
       className={cn(
-        'group relative h-full w-full overflow-hidden bg-stage-raised',
-        compact ? 'rounded-2xl' : 'rounded-2xl sm:rounded-3xl',
+        'group relative isolate h-full w-full overflow-hidden bg-stage-tile',
+        compact ? 'rounded-shape-large' : 'rounded-tile',
         canSpotlight && 'cursor-pointer',
-        isActiveSpeaker && 'ring-[3px] ring-inset ring-primary-soft'
+        'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:transition-shadow after:spring-effects-fast',
+        isActiveSpeaker && 'after:shadow-[inset_0_0_0_3px_var(--app-stage-ring)]'
       )}
     >
       {/* Keep the media element mounted whenever a stream exists so its AUDIO
@@ -130,45 +123,37 @@ export function VideoTile({
       )}
 
       {((isVideoOff && !isScreen) || !stream) && (
-        <div className="absolute inset-0 flex items-center justify-center bg-stage-raised">
-          <div className="text-center">
-            {isConnecting ? (
-              <div className="flex flex-col items-center gap-3" role="status">
-                <Loader2 className={cn('animate-spin text-primary-soft', compact ? 'h-6 w-6' : 'h-10 w-10')} aria-hidden />
-                {!compact && <p className="text-sm text-stage-muted">Connecting…</p>}
-              </div>
-            ) : isReconnecting ? (
-              <div className="flex flex-col items-center gap-3" role="status">
-                <Loader2 className={cn('animate-spin text-warning', compact ? 'h-6 w-6' : 'h-10 w-10')} aria-hidden />
-                {!compact && <p className="text-sm text-warning">Reconnecting…</p>}
-              </div>
-            ) : (
-              <>
-                <div
-                  className={cn(
-                    'mx-auto flex items-center justify-center rounded-full bg-primary',
-                    compact ? 'h-12 w-12' : 'mb-3 h-20 w-20 sm:h-24 sm:w-24'
-                  )}
-                >
-                  <span className={cn('font-semibold text-white', compact ? 'text-base' : 'text-2xl sm:text-3xl')}>
-                    {initials}
-                  </span>
-                </div>
-                {!compact && (
-                  <p className="text-sm text-stage-muted">
-                    {isVideoOff ? 'Camera off' : 'Waiting for video…'}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-stage-tile">
+          {isConnecting || isReconnecting ? (
+            <div className="flex flex-col items-center gap-3" role="status">
+              <Loading variant="morph" size={compact ? 28 : 48} aria-hidden />
+              {!compact && (
+                <p className={cn('text-body-medium', isReconnecting ? 'text-warn' : 'text-on-stage-muted')}>
+                  {isReconnecting ? 'Reconnecting…' : 'Connecting…'}
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <PersonAvatar
+                name={name}
+                seed={uid}
+                self={isLocal}
+                size={compact ? 'md' : 'xl'}
+                className={cn(!compact && 'max-sm:size-20 max-sm:text-headline-medium')}
+              />
+              {!compact && (
+                <p className="text-body-medium text-on-stage-muted">{isVideoOff ? 'Camera off' : 'Waiting for video…'}</p>
+              )}
+            </>
+          )}
         </div>
       )}
 
       {/* Top-left badges: presenting and raised hand */}
       <div className={cn('absolute flex items-center gap-1.5', compact ? 'left-1.5 top-1.5' : 'left-3 top-3')}>
         {isScreen && !compact && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-ink">
+          <span className="inline-flex items-center gap-1 rounded-pill bg-primary-container px-2.5 py-1 text-label-medium text-on-primary-container">
             <MonitorUp className="h-3.5 w-3.5" aria-hidden />
             Presenting
           </span>
@@ -176,7 +161,7 @@ export function VideoTile({
         {isHandRaised && (
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-full bg-warning text-xs font-bold text-ink',
+              'inline-flex items-center gap-1 rounded-shape-medium bg-warn text-label-medium text-on-warn',
               compact ? 'p-1' : 'px-2.5 py-1'
             )}
           >
@@ -188,42 +173,35 @@ export function VideoTile({
 
       {/* Pin / spotlight control (shows on hover; always tappable on touch) */}
       {showPin && (
-        <button
+        <IconButton
           onClick={(e) => {
             e.stopPropagation()
             toggleSpotlight()
           }}
           aria-label={isPinned ? `Unpin ${name}` : `Pin ${name} to spotlight`}
           aria-pressed={isPinned}
+          size="sm"
           className={cn(
-            iconButton({ tone: 'overlay', size: 'sm' }),
-            'absolute right-3 top-3 transition-opacity',
+            'absolute right-2 top-2 bg-scrim/40 text-on-stage backdrop-blur-sm transition-opacity',
             isPinned ? 'opacity-100' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100'
           )}
         >
-          {isPinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
-        </button>
+          {isPinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+        </IconButton>
       )}
 
-      {/* Name chip */}
+      {/* Name pill — primary-filled while speaking */}
       <div
         className={cn(
-          'absolute flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full bg-ink/55 text-white backdrop-blur',
-          compact ? 'bottom-1.5 left-1.5 py-0.5 pl-2 pr-1' : 'bottom-3 left-3 py-1 pl-3 pr-1.5'
+          'absolute flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-pill transition-colors spring-effects-fast',
+          isActiveSpeaker ? 'bg-stage-ring text-stage' : 'bg-scrim/50 text-on-stage backdrop-blur-sm',
+          compact ? 'bottom-1.5 left-1.5 py-0.5 pl-2 pr-1.5' : 'bottom-2.5 left-2.5 py-1 pl-3 pr-2'
         )}
       >
-        <span className={cn('truncate font-semibold', compact ? 'text-xs' : 'text-sm')}>{displayName}</span>
+        {isActiveSpeaker && !isAudioMuted && <AudioLines className="size-3.5 shrink-0" aria-hidden />}
+        <span className={cn('truncate', compact ? 'text-label-small' : 'text-label-large')}>{displayName}</span>
         {!isLocal && quality && quality !== 'good' && <SignalBars quality={quality} className="mx-0.5" />}
-        {isAudioMuted ? (
-          <span
-            className={cn('flex shrink-0 items-center justify-center rounded-full bg-critical', compact ? 'h-4 w-4' : 'h-6 w-6')}
-            aria-hidden
-          >
-            <MicOff className={compact ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5'} />
-          </span>
-        ) : (
-          <span className={compact ? 'w-0.5' : 'w-1'} aria-hidden />
-        )}
+        {isAudioMuted && <MicOff className={cn('shrink-0 text-error', compact ? 'size-3' : 'size-3.5')} aria-hidden />}
       </div>
     </div>
   )
