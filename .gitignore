@@ -37,3 +37,5 @@ lerna-debug.log*
 Thumbs.db
 .DS_Store
 .gstack/
+
+.superpowers/
