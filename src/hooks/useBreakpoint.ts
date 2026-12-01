@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-export type Breakpoint = 'phone' | 'tablet' | 'desktop'
+import type { Breakpoint } from '@/lib/stageLayout'
+export type { Breakpoint }
 
 // Phone < 640px, tablet 640–1023px, desktop ≥ 1024px (matches Tailwind sm/lg).
 const TABLET = '(min-width: 640px)'
