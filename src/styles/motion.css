@@ -106,6 +106,58 @@
   animation: var(--calm-move-fast) var(--calm-move-fast-ease) both vt-panel-out;
 }
 
+/* ── Small things easing in (no View Transition needed) ─────────────────────
+   @starting-style gives a freshly mounted element its "from" values, so the
+   normal transition plays on first render. */
+.enter-rise {
+  transition:
+    opacity var(--calm-fade) var(--calm-fade-ease),
+    transform var(--calm-move) var(--calm-move-ease);
+}
+@starting-style {
+  .enter-rise {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.enter-pop {
+  transition:
+    opacity var(--calm-fade) var(--calm-fade-ease),
+    transform var(--calm-move) var(--calm-move-ease);
+}
+@starting-style {
+  .enter-pop {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Smooth expand/collapse: wrap content in .reveal > div, toggle data-open. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--calm-move) var(--calm-move-ease),
+    opacity var(--calm-fade) var(--calm-fade-ease);
+}
+.reveal[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-rise,
+  .enter-pop,
+  .reveal {
+    transition: none;
+  }
+}
+
 /* Reduced motion: a quick crossfade only, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

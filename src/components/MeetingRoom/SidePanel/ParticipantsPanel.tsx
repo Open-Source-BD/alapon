@@ -72,7 +72,7 @@ function PersonRow({
         <span className="flex shrink-0 items-center gap-2.5">
           {quality && quality !== 'good' && <SignalBars quality={quality} onDark={false} />}
           {isHandRaised && (
-            <span className="flex size-7 items-center justify-center rounded-shape-small bg-warn text-on-warn" title="Hand raised">
+            <span className="enter-pop flex size-7 items-center justify-center rounded-shape-small bg-warn text-on-warn" title="Hand raised">
               <Hand className="size-3.5" aria-label="Hand raised" />
             </span>
           )}
