@@ -68,3 +68,23 @@ describe('panelTransitionKey', () => {
     expect(panelTransitionKey('phone', true, true, 'chat')).toBeNull()
   })
 })
+
+import { stageAnimates } from './stageMotion'
+
+describe('stageAnimates', () => {
+  it('animates the stage on desktop, panel or not', () => {
+    expect(stageAnimates('desktop', false, true)).toBe(true)
+  })
+  it('animates on phones while nothing covers the stage', () => {
+    expect(stageAnimates('phone', false, false)).toBe(true)
+  })
+  it('does not animate on phones while the chat sheet is open (tiles would paint over it)', () => {
+    expect(stageAnimates('phone', false, true)).toBe(false)
+  })
+  it('does not animate on tablets while the side sheet is open', () => {
+    expect(stageAnimates('tablet', false, true)).toBe(false)
+  })
+  it('does not animate on a sideways phone with the side sheet open', () => {
+    expect(stageAnimates('phone', true, true)).toBe(false)
+  })
+})

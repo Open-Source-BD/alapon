@@ -33,6 +33,13 @@ const quiet = (t: ViewTransitionLike | undefined) => {
   t?.updateCallbackDone?.catch(() => {})
 }
 
+// True while a transition's update callback is running. Anything that tries to
+// start another transition from inside it (e.g. a component reacting to the
+// change) just applies its update, so it lands in the same transition instead
+// of skipping the one in progress.
+let insideUpdate = false
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
 /**
  * Apply `update` (a React state change) inside a View Transition when the
  * browser supports it and the person hasn't asked for reduced motion.
@@ -43,19 +50,35 @@ export function runViewTransition(
   update: () => void,
   { type, doc = globalThis.document }: { type?: TransitionType; doc?: Document } = {},
 ): void {
+  if (insideUpdate) {
+    update()
+    return
+  }
   const start = (doc as unknown as { startViewTransition?: StartViewTransition } | undefined)?.startViewTransition
   if (!doc || !shouldAnimate({ supported: typeof start === 'function', reducedMotion: prefersReducedMotion() })) {
     update()
     return
   }
-  const run = () => flushSync(update)
+  // The browser captures the new state when this callback's promise resolves.
+  // Components react to the change in effects a tick later (e.g. App swapping
+  // screens); wait two macrotasks so those land in this same snapshot, and
+  // treat any transition they ask for as part of this one.
+  const run = async () => {
+    insideUpdate = true
+    try {
+      flushSync(update)
+      await tick()
+      await tick()
+    } finally {
+      insideUpdate = false
+    }
+  }
   const begin = start!.bind(doc)
   let applied = false
   const once = () => {
-    if (!applied) {
-      applied = true
-      run()
-    }
+    if (applied) return
+    applied = true
+    return run()
   }
   try {
     // Chrome 125+/Safari 18.2+ accept { update, types }; older versions only a callback.
@@ -64,7 +87,11 @@ export function runViewTransition(
     try {
       quiet(begin(once))
     } catch {
-      once()
+      // Both forms failed: apply without flushSync (we may be inside an effect).
+      if (!applied) {
+        applied = true
+        update()
+      }
     }
   }
 }

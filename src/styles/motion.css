@@ -78,11 +78,20 @@
   animation-duration: var(--calm-move);
   animation-timing-function: var(--calm-move-ease);
 }
-::view-transition-new(.tile):only-child {
+:active-view-transition-type(layout)::view-transition-new(.tile):only-child {
   animation: var(--calm-move) var(--calm-move-ease) both vt-enter;
 }
-::view-transition-old(.tile):only-child {
+:active-view-transition-type(layout)::view-transition-old(.tile):only-child {
   animation: var(--calm-fade-fast) var(--calm-fade-fast-ease) both vt-exit;
+}
+
+/* During a screen change the tiles belong to the screen: they fade through
+   with it instead of growing/shrinking on their own. */
+:active-view-transition-type(screen)::view-transition-old(.tile) {
+  animation: var(--calm-fade-fast) var(--calm-fade-fast-ease) both vt-fade-out;
+}
+:active-view-transition-type(screen)::view-transition-new(.tile) {
+  animation: var(--calm-fade) var(--calm-fade-ease) calc(var(--calm-fade-fast) * 0.5) both vt-fade-scale-in;
 }
 
 /* Desktop chat/people panel: slides in from the right while the tiles glide

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
 import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
 import { computeStageLayout, type StageLayout } from '@/lib/stageLayout'
-import { layoutKey, retainLeaving } from '@/lib/stageMotion'
+import { layoutKey, retainLeaving, stageAnimates } from '@/lib/stageMotion'
 import { useTransitionedValue } from '@/hooks/useTransitionedValue'
 import { cn } from '@/lib/utils'
 import { VideoTile } from './VideoTile'
@@ -103,7 +103,8 @@ export function VideoGrid() {
   // People joining/leaving, pins and layout switches animate: the stage shows a
   // transitioned copy of the layout (one frame behind the store), and someone
   // who just left keeps their last tile data so they can fade out.
-  const stage = useTransitionedValue(liveStage, layoutKey, 'layout')
+  const panelOpen = useMeetingStore((s) => s.isChatOpen || s.isParticipantsOpen)
+  const stage = useTransitionedValue(liveStage, layoutKey, 'layout', stageAnimates(breakpoint, sideways, panelOpen))
   const [leavingCache] = useState(() => new Map<string, TileData>())
   const byUid = retainLeaving(leavingCache, new Map(allTiles.map((t) => [t.uid, t])), uidsOf(stage))
   const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean } = {}) => {

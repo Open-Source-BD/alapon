@@ -55,16 +55,20 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
     if (next === 'people' && !isParticipantsOpen) toggleParticipants()
   }
 
-  const closeButton = (
-    <IconButton aria-label={`Close ${title.toLowerCase()}`} onClick={close}>
+  // Built for a given tab: sheets use the live tab; the docked desktop panel
+  // uses the displayed (transitioned) one, so nothing it renders runs ahead of
+  // the animation — e.g. Chat must not mount while People closes, or it would
+  // send "seen" receipts.
+  const closeButton = (forTab: PanelTab) => (
+    <IconButton aria-label={`Close ${(forTab === 'chat' ? 'Messages' : 'People').toLowerCase()}`} onClick={close}>
       <X aria-hidden />
     </IconButton>
   )
 
-  const tabs = (
-    <Tabs value={tab} onValueChange={(v) => select(v as PanelTab)}>
+  const tabs = (forTab: PanelTab) => (
+    <Tabs value={forTab} onValueChange={(v) => select(v as PanelTab)}>
       <TabsList variant="secondary" aria-label="Panel">
-        <Tab value="chat" badge={unread > 0 && tab !== 'chat' ? <Badge count={unread} /> : undefined}>
+        <Tab value="chat" badge={unread > 0 && forTab !== 'chat' ? <Badge count={unread} /> : undefined}>
           Chat
         </Tab>
         <Tab value="people">People · {peopleCount}</Tab>
@@ -72,7 +76,9 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
     </Tabs>
   )
 
-  const body = <div className="flex min-h-0 flex-1 flex-col">{tab === 'chat' ? chat : people}</div>
+  const body = (forTab: PanelTab) => (
+    <div className="flex min-h-0 flex-1 flex-col">{forTab === 'chat' ? chat : people}</div>
+  )
 
   if (breakpoint === 'phone' && !sideways) {
     return (
@@ -80,10 +86,10 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
         <BottomSheetContent className="h-[78dvh] [&>div:last-child]:gap-2 [&>div:last-child]:px-0">
           <div className="-mt-2 flex items-center justify-between gap-2 px-2">
             <BottomSheetTitle className="px-2">{title}</BottomSheetTitle>
-            {closeButton}
+            {closeButton(tab)}
           </div>
-          {tabs}
-          {body}
+          {tabs(tab)}
+          {body(tab)}
         </BottomSheetContent>
       </BottomSheet>
     )
@@ -95,10 +101,10 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
         <SideSheetContent>
           <div className="flex min-h-16 shrink-0 items-center gap-2 pe-3 ps-6 pt-3">
             <SideSheetTitle className="flex-1 text-on-surface">{title}</SideSheetTitle>
-            {closeButton}
+            {closeButton(tab)}
           </div>
-          {tabs}
-          {body}
+          {tabs(tab)}
+          {body(tab)}
         </SideSheetContent>
       </SideSheet>
     )
@@ -113,10 +119,10 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
     >
       <div className="flex min-h-14 shrink-0 items-center gap-2 pe-2 ps-5 pt-2">
         <h2 className="flex-1 text-title-large">{dockedTitle}</h2>
-        {closeButton}
+        {closeButton(docked.tab)}
       </div>
-      {tabs}
-      {body}
+      {tabs(docked.tab)}
+      {body(docked.tab)}
     </aside>
   )
 }
