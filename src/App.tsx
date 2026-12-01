@@ -7,10 +7,14 @@ import { PostCallScreen } from '@/components/PostCallScreen'
 import { Wordmark } from '@/components/Wordmark'
 import { Loading } from '@/components/expressive/loading'
 import { ToastHost } from '@/components/Toaster'
+import { useTransitionedValue } from '@/hooks/useTransitionedValue'
+import { screenOf } from '@/lib/viewTransition'
 
 function App() {
   const [mounted, setMounted] = useState(false)
-  const phase = useMeetingStore((s) => s.phase)
+  const livePhase = useMeetingStore((s) => s.phase)
+  // Screen changes (lobby → call → left) fade through instead of snapping.
+  const phase = useTransitionedValue(livePhase, screenOf, 'screen')
   const setLocalUid = useMeetingStore((s) => s.setLocalUid)
 
   useEffect(() => {

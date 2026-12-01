@@ -55,6 +55,23 @@
   animation-timing-function: var(--calm-fade-ease);
 }
 
+/* Screen change (lobby → call → left): Material "fade through". The old screen
+   fades out quickly; the new one fades in with a slight zoom once the old is
+   mostly gone. */
+:active-view-transition-type(screen)::view-transition-old(root) {
+  animation: var(--calm-fade-fast) var(--calm-fade-fast-ease) both vt-fade-out;
+}
+:active-view-transition-type(screen)::view-transition-new(root) {
+  animation: var(--calm-fade) var(--calm-fade-ease) calc(var(--calm-fade-fast) * 0.5) both vt-fade-scale-in;
+}
+
+/* Changing the look: a plain crossfade of the whole page, nothing moves. */
+:active-view-transition-type(theme)::view-transition-old(root),
+:active-view-transition-type(theme)::view-transition-new(root) {
+  animation-duration: var(--calm-fade);
+  animation-timing-function: var(--calm-fade-ease);
+}
+
 /* Reduced motion: a quick crossfade only, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

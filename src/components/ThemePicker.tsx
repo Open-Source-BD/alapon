@@ -1,6 +1,7 @@
 import { Flame, Moon, Sun } from 'lucide-react'
 import { ConnectedButton, ConnectedButtonGroup } from '@/components/expressive/button-group'
 import { useMeetingStore } from '@/store/meetingStore'
+import { runViewTransition } from '@/lib/viewTransition'
 import { isThemeName, THEME_LABELS, THEMES, type ThemeName } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +20,7 @@ export function ThemePicker({ size = 'md', className }: { size?: 'sm' | 'md'; cl
       value={[theme]}
       onValueChange={(value) => {
         const next = value[0]
-        if (isThemeName(next)) setTheme(next)
+        if (isThemeName(next)) runViewTransition(() => setTheme(next), { type: 'theme' })
       }}
       className={className}
     >

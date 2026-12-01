@@ -13,6 +13,7 @@ import {
 } from '@/components/expressive/menu'
 import { IconButton } from '@/components/expressive/icon-button'
 import { useMeetingStore } from '@/store/meetingStore'
+import { runViewTransition } from '@/lib/viewTransition'
 import { isThemeName, THEME_LABELS, THEMES } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { WithTooltip } from './CallButton'
@@ -88,7 +89,7 @@ export function MoreMenu({
             <MenuRadioGroup
               value={theme}
               onValueChange={(value) => {
-                if (isThemeName(value)) setTheme(value)
+                if (isThemeName(value)) runViewTransition(() => setTheme(value), { type: 'theme' })
               }}
             >
               {THEMES.map((name) => (
