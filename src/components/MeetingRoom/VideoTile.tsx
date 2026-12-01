@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AudioLines, Hand, MicOff, MonitorUp, Pin, PinOff } from 'lucide-react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
 import { IconButton } from '@/components/expressive/icon-button'
@@ -7,6 +7,7 @@ import { PersonAvatar } from '@/components/PersonAvatar'
 import { SignalBars } from './SignalBars'
 import { cn } from '@/lib/utils'
 import { shouldMirror } from '@/lib/camera'
+import { tileTransitionName } from '@/lib/stageMotion'
 
 interface VideoTileProps {
   name: string
@@ -95,6 +96,8 @@ export function VideoTile({
       onClick={canSpotlight ? toggleSpotlight : undefined}
       title={canSpotlight ? (isPinned ? `Unpin ${name}` : `Spotlight ${name}`) : undefined}
       role="group"
+      // Lets the tile glide between layouts and fade in/out (src/styles/motion.css).
+      style={uid ? ({ viewTransitionName: tileTransitionName(uid), viewTransitionClass: 'tile' } as CSSProperties) : undefined}
       aria-label={`${displayName}${isAudioMuted ? ', muted' : ''}${isVideoOff ? ', camera off' : ''}${isActiveSpeaker ? ', speaking' : ''}`}
       className={cn(
         'group relative isolate h-full w-full overflow-hidden bg-stage-tile',
