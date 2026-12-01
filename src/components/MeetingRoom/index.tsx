@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useMeetingStore } from '@/store/meetingStore'
 import { useWebRTC } from '@/hooks/useWebRTC'
@@ -169,7 +169,12 @@ export function MeetingRoom() {
               </IconButton>
             </div>
           )}
-          <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-tile">
+          <div
+            className="relative flex min-h-0 flex-1 overflow-hidden rounded-tile"
+            // Tiles nest inside this group during a transition, so a gliding
+            // tile is clipped to the stage like it is normally.
+            style={{ viewTransitionName: 'stage' } as CSSProperties}
+          >
             <VideoGrid />
             <ReactionsOverlay />
           </div>

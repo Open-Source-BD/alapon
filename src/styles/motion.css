@@ -167,11 +167,12 @@
   }
 }
 
-/* Reduced motion: a quick crossfade only, nothing travels. */
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 1ms !important;
-  }
+/* Tiles are nested in the stage's group (view-transition-group: nearest), so
+   clip them to the stage while they glide, as they are when not animating. */
+::view-transition-group-children(stage) {
+  overflow: clip;
+  border-radius: var(--app-radius-tile);
 }
+
+/* Reduced motion: no View Transitions run at all (runViewTransition applies
+   changes instantly), and the small enters above are switched off. */

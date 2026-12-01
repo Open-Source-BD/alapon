@@ -32,8 +32,8 @@ specifically **opening the chat sidebar**.
 - Seasickness: no large travel, no bounce, no stagger longer than ~100ms total.
 - Broken fallbacks: browsers without View Transitions must work exactly as today
   (instant), never error.
-- Ignoring reduced motion: with `prefers-reduced-motion: reduce`, transitions become
-  instant or a short crossfade (≤ 100ms).
+- Ignoring reduced motion: with `prefers-reduced-motion: reduce`, transitions are
+  skipped entirely (changes apply instantly).
 
 ## Constraints
 
@@ -125,7 +125,7 @@ when to animate**, after the store has settled:
   (effects fast), new fades in with a slight scale-up from 0.98 (effects default),
   starting after the old is mostly gone.
 - Theme change (`type: theme`): root crossfade (effects default). No movement.
-- Reduced motion: all `::view-transition-*` animations ≤ 100ms opacity only.
+- Reduced motion: no View Transitions; small enters off.
 
 ### Small elements (no View Transition) — `@starting-style` / CSS
 - Reaction bar (in-call emoji row): fade + rise 8px on open (effects default).

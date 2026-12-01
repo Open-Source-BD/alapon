@@ -73,7 +73,7 @@ export function VideoGrid() {
   }))
   const allTiles = [localData, ...peerData]
 
-  const tile = (t: TileData, opts: { compact?: boolean; pinnable?: boolean } = {}) => (
+  const tile = (t: TileData, opts: { compact?: boolean; pinnable?: boolean; elevated?: boolean } = {}) => (
     <VideoTile
       key={t.uid}
       uid={t.uid}
@@ -89,6 +89,7 @@ export function VideoGrid() {
       isScreen={presentingUid === t.uid}
       compact={opts.compact}
       pinnable={opts.pinnable}
+      elevated={opts.elevated}
     />
   )
 
@@ -105,9 +106,14 @@ export function VideoGrid() {
   // who just left keeps their last tile data so they can fade out.
   const panelOpen = useMeetingStore((s) => s.isChatOpen || s.isParticipantsOpen)
   const stage = useTransitionedValue(liveStage, layoutKey, 'layout', stageAnimates(breakpoint, sideways, panelOpen))
+  // Last-known tile data for people who just left, so their tile can fade out.
+  // Kept in state (one stable Map for the component's life) rather than a ref:
+  // the project's lint rules forbid reading refs during render, and this cache
+  // is read while rendering. retainLeaving is idempotent, so a discarded
+  // concurrent/StrictMode render can't corrupt it.
   const [leavingCache] = useState(() => new Map<string, TileData>())
   const byUid = retainLeaving(leavingCache, new Map(allTiles.map((t) => [t.uid, t])), uidsOf(stage))
-  const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean } = {}) => {
+  const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean; elevated?: boolean } = {}) => {
     const t = byUid.get(uid)
     return t ? tile(t, opts) : null
   }
@@ -118,11 +124,12 @@ export function VideoGrid() {
     uid && (
       <div
         className={cn(
-          'absolute bottom-3 right-3 z-10 overflow-hidden rounded-shape-large shadow-elevation-3 ring-2 ring-stage',
+          // Ring + shadow live on the tile itself so they travel with it in a glide.
+          'absolute bottom-3 right-3 z-10',
           sideways ? 'h-24 w-36' : isPhone ? 'h-32 w-24' : 'h-28 w-48 lg:h-32 lg:w-56',
         )}
       >
-        {render(uid, { compact: true })}
+        {render(uid, { compact: true, elevated: true })}
       </div>
     )
 
