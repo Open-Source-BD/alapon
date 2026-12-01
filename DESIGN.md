@@ -86,6 +86,25 @@ Stage rules live in `computeStageLayout` (`src/lib/stageLayout.ts`, tested).
 - **Toasts**: Expressive toasts via the store's `addToast(message, type)`;
   bottom-center on phones, bottom-left otherwise, above the control bar.
 
+## Motion — "Calm"
+Expressive's `standard` scheme (`<html data-motion="standard">`): crisp, quick, no
+bounce. Timing comes only from `--ex-motion-standard-*` / the `--calm-*` aliases in
+`src/styles/motion.css` (move ≈317ms, fast move ≈224ms, fade ≈231ms, fast fade ≈150ms).
+
+- **Layout changes use View Transitions**, triggered by the UI, never by the store:
+  a component shows `useTransitionedValue(value, key, type)`, which swaps the
+  displayed value inside `runViewTransition` when the key changes (several store
+  updates in one tick → one transition). Used for screens (`App`, fade-through),
+  the stage layout (`VideoGrid` — tiles glide, grow in, shrink out), the desktop
+  chat panel (slides in, tiles make room) and theme changes (crossfade).
+- Every tile has `view-transition-name: tile-<uid>`; the docked panel is `side-panel`.
+  Names must stay unique.
+- **Small enters** use classes from `motion.css`: `.enter-rise`, `.enter-pop`
+  (`@starting-style`), `.reveal[data-open]` for expand/collapse.
+- Phone/tablet sheets animate themselves — no page transition there.
+- Reduced motion or no View Transition support → changes apply instantly.
+- Exits are faster than entrances; nothing bounces; travel ≤ 24px.
+
 ## Keyboard
 Ctrl/Cmd+D mic, Ctrl/Cmd+E camera, hold Space to talk while muted.
 **Esc closes whatever is open first** (menu, reactions, sheet, docked panel) and
