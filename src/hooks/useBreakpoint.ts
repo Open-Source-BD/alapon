@@ -1,25 +1,32 @@
 import { useSyncExternalStore } from 'react'
-
 import type { Breakpoint } from '@/lib/stageLayout'
+import { classifyViewport, isCompactLandscape } from '@/lib/viewport'
+
 export type { Breakpoint }
 
-// Phone < 640px, tablet 640–1023px, desktop ≥ 1024px (matches Tailwind sm/lg).
-const TABLET = '(min-width: 640px)'
-const DESKTOP = '(min-width: 1024px)'
-
-function read(): Breakpoint {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'desktop'
-  if (window.matchMedia(DESKTOP).matches) return 'desktop'
-  if (window.matchMedia(TABLET).matches) return 'tablet'
-  return 'phone'
-}
-
 function subscribe(onChange: () => void) {
-  const queries = [window.matchMedia(TABLET), window.matchMedia(DESKTOP)]
-  queries.forEach((q) => q.addEventListener('change', onChange))
-  return () => queries.forEach((q) => q.removeEventListener('change', onChange))
+  window.addEventListener('resize', onChange)
+  window.addEventListener('orientationchange', onChange)
+  return () => {
+    window.removeEventListener('resize', onChange)
+    window.removeEventListener('orientationchange', onChange)
+  }
 }
 
+/** 'phone' | 'tablet' | 'desktop' — a sideways phone counts as 'phone'. */
 export function useBreakpoint(): Breakpoint {
-  return useSyncExternalStore(subscribe, read, () => 'desktop')
+  return useSyncExternalStore(
+    subscribe,
+    () => classifyViewport(window.innerWidth, window.innerHeight),
+    () => 'desktop',
+  )
+}
+
+/** True for a phone held sideways: controls move to a vertical rail. */
+export function useCompactLandscape(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => isCompactLandscape(window.innerWidth, window.innerHeight),
+    () => false,
+  )
 }

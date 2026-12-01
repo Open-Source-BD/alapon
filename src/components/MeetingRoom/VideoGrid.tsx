@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
-import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
 import { computeStageLayout } from '@/lib/stageLayout'
 import { cn } from '@/lib/utils'
 import { VideoTile } from './VideoTile'
@@ -32,6 +32,8 @@ export function VideoGrid() {
   const layout = useMeetingStore((s) => s.layout)
   const breakpoint = useBreakpoint()
   const isPhone = breakpoint === 'phone'
+  // Sideways phone: stacked tiles go side by side so each stays a usable size.
+  const sideways = useCompactLandscape()
 
   const localData: TileData = {
     uid: localUid,
@@ -96,7 +98,7 @@ export function VideoGrid() {
       <div
         className={cn(
           'absolute bottom-3 right-3 z-10 overflow-hidden rounded-shape-large shadow-elevation-3 ring-2 ring-stage',
-          isPhone ? 'h-32 w-24' : 'h-28 w-48 lg:h-32 lg:w-56',
+          sideways ? 'h-24 w-36' : isPhone ? 'h-32 w-24' : 'h-28 w-48 lg:h-32 lg:w-56',
         )}
       >
         {render(uid, { compact: true })}
@@ -111,9 +113,9 @@ export function VideoGrid() {
 
     case 'stack':
       return frame(
-        <div className="relative flex h-full flex-col gap-2">
+        <div className={cn('relative flex h-full gap-2', sideways ? 'flex-row' : 'flex-col')}>
           {stage.tiles.map((uid) => (
-            <div key={uid} className="min-h-0 flex-1">
+            <div key={uid} className="min-h-0 min-w-0 flex-1">
               {render(uid, { pinnable: true })}
             </div>
           ))}

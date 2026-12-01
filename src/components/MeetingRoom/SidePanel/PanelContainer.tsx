@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useMeetingStore } from '@/store/meetingStore'
-import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
 import { BottomSheet, BottomSheetContent, BottomSheetTitle } from '@/components/expressive/bottom-sheet'
 import { SideSheet, SideSheetContent, SideSheetTitle } from '@/components/expressive/side-sheet'
 import { Tab, Tabs, TabsList } from '@/components/expressive/tabs'
@@ -20,6 +20,8 @@ type PanelTab = 'chat' | 'people'
  */
 export function PanelContainer({ chat, people }: { chat: ReactNode; people: ReactNode }) {
   const breakpoint = useBreakpoint()
+  // A sideways phone is too short for a bottom sheet; use the side sheet.
+  const sideways = useCompactLandscape()
   const isChatOpen = useMeetingStore((s) => s.isChatOpen)
   const isParticipantsOpen = useMeetingStore((s) => s.isParticipantsOpen)
   const toggleChat = useMeetingStore((s) => s.toggleChat)
@@ -59,7 +61,7 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
 
   const body = <div className="flex min-h-0 flex-1 flex-col">{tab === 'chat' ? chat : people}</div>
 
-  if (breakpoint === 'phone') {
+  if (breakpoint === 'phone' && !sideways) {
     return (
       <BottomSheet open={open} onOpenChange={(next) => !next && close()}>
         <BottomSheetContent className="h-[78dvh] [&>div:last-child]:gap-2 [&>div:last-child]:px-0">
@@ -74,7 +76,7 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
     )
   }
 
-  if (breakpoint === 'tablet') {
+  if (breakpoint === 'tablet' || sideways) {
     return (
       <SideSheet open={open} onOpenChange={(next) => !next && close()}>
         <SideSheetContent>
