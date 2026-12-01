@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useMeetingStore } from '@/store/meetingStore'
+import { nextCameraId } from '@/lib/camera'
 
 export function useMediaStream() {
   const streamRef = useRef<MediaStream | null>(null)
@@ -84,6 +85,31 @@ export function useMediaStream() {
     }
   }
 
+  // Switch to the next camera (front ↔ back on phones). Only the video track is
+  // replaced: the same audio track carries over, so the mic never drops. A new
+  // MediaStream is published; useWebRTC's localStream effect then swaps the
+  // video sender on every peer (replaceTrack, no renegotiation). Background blur
+  // must be turned off before and back on after — the caller handles that.
+  async function flipCamera(): Promise<void> {
+    const current = streamRef.current ?? useMeetingStore.getState().localStream
+    if (!current) return
+    const oldVideo = current.getVideoTracks()[0]
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput')
+    const targetId = nextCameraId(devices, oldVideo?.getSettings().deviceId)
+    if (!targetId) return
+
+    const fresh = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: targetId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    })
+    const newVideo = fresh.getVideoTracks()[0]
+    newVideo.enabled = !useMeetingStore.getState().isVideoOff
+
+    const next = new MediaStream([...current.getAudioTracks(), newVideo])
+    oldVideo?.stop()
+    streamRef.current = next
+    setLocalStream(next)
+  }
+
   function stopMedia(): void {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop())
@@ -157,6 +183,7 @@ export function useMediaStream() {
     toggleAudio,
     toggleVideo,
     switchDevices,
+    flipCamera,
     getDevices,
   }
 }
