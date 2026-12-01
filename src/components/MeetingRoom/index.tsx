@@ -7,6 +7,7 @@ import { VideoGrid } from './VideoGrid'
 import { ControlBar } from './ControlBar'
 import { ChatPanel } from './SidePanel/ChatPanel'
 import { ParticipantsPanel } from './SidePanel/ParticipantsPanel'
+import { PanelContainer } from './SidePanel/PanelContainer'
 import { ReactionsOverlay } from './ReactionsOverlay'
 import { Toaster } from '../Toaster'
 import { MAX_PARTICIPANTS } from '@/lib/constants'
@@ -16,8 +17,6 @@ import { TopBar } from './TopBar'
 
 export function MeetingRoom() {
   const roomId = useMeetingStore((s) => s.roomId)
-  const isChatOpen = useMeetingStore((s) => s.isChatOpen)
-  const isParticipantsOpen = useMeetingStore((s) => s.isParticipantsOpen)
   const phase = useMeetingStore((s) => s.phase)
   const peers = useMeetingStore((s) => s.peers)
   const localUid = useMeetingStore((s) => s.localUid)
@@ -127,8 +126,6 @@ export function MeetingRoom() {
     }
   }, [])
 
-  const isPanelOpen = isChatOpen || isParticipantsOpen
-
   const presentingLabel = presentingUid
     ? presentingUid === localUid
       ? 'You are presenting'
@@ -169,26 +166,19 @@ export function MeetingRoom() {
           </div>
         </main>
 
-        {isPanelOpen && (
-          <aside
-            aria-label={isChatOpen ? 'Chat' : 'People'}
-            className="absolute inset-x-0 bottom-0 z-30 flex h-[72%] overflow-hidden rounded-t-3xl bg-surface text-on-surface shadow-elevation-3
-                       sm:static sm:h-auto sm:w-[340px] sm:rounded-tile sm:shadow-none"
-          >
-            {isChatOpen ? (
-              <ChatPanel
-                sendChatMessage={sendChatMessage}
-                sendTyping={sendTyping}
-                sendMessageReaction={sendMessageReaction}
-                sendMessageDelete={sendMessageDelete}
-                sendReceipt={sendReceipt}
-                sendFile={sendFile}
-              />
-            ) : (
-              <ParticipantsPanel />
-            )}
-          </aside>
-        )}
+        <PanelContainer
+          chat={
+            <ChatPanel
+              sendChatMessage={sendChatMessage}
+              sendTyping={sendTyping}
+              sendMessageReaction={sendMessageReaction}
+              sendMessageDelete={sendMessageDelete}
+              sendReceipt={sendReceipt}
+              sendFile={sendFile}
+            />
+          }
+          people={<ParticipantsPanel />}
+        />
       </div>
 
       <ControlBar

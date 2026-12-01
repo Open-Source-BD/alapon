@@ -116,6 +116,14 @@ export function ControlBar({
         setReactionsOpen(false)
         return
       }
+      // The docked desktop panel isn't a modal, so it isn't an "overlay" — but
+      // Esc should still close it before it ever ends the call.
+      const st = useMeetingStore.getState()
+      if (e.key === 'Escape' && !isOverlayOpen() && (st.isChatOpen || st.isParticipantsOpen)) {
+        if (st.isChatOpen) st.toggleChat()
+        if (st.isParticipantsOpen) st.toggleParticipants()
+        return
+      }
       if (shouldLeaveOnEscape(e, isOverlayOpen())) {
         onLeave()
       }
