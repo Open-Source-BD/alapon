@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMeetingStore, type ConnectionQuality } from '@/store/meetingStore'
 import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
-import { computeStageLayout } from '@/lib/stageLayout'
+import { computeStageLayout, type StageLayout } from '@/lib/stageLayout'
+import { layoutKey, retainLeaving } from '@/lib/stageMotion'
+import { useTransitionedValue } from '@/hooks/useTransitionedValue'
 import { cn } from '@/lib/utils'
 import { VideoTile } from './VideoTile'
 
@@ -18,6 +20,19 @@ interface TileData {
 }
 
 // Which tiles go where is decided by computeStageLayout (src/lib/stageLayout.ts).
+function uidsOf(l: StageLayout): string[] {
+  switch (l.kind) {
+    case 'solo':
+      return [l.main]
+    case 'stack':
+      return [...l.tiles, l.pip]
+    case 'grid':
+      return l.pip ? [...l.tiles, l.pip] : l.tiles
+    case 'spotlight':
+      return [l.main, ...l.strip, ...(l.pip ? [l.pip] : [])]
+  }
+}
+
 export function VideoGrid() {
   const localUid = useMeetingStore((s) => s.localUid)
   const localName = useMeetingStore((s) => s.localName)
@@ -77,13 +92,7 @@ export function VideoGrid() {
     />
   )
 
-  const byUid = new Map(allTiles.map((t) => [t.uid, t]))
-  const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean } = {}) => {
-    const t = byUid.get(uid)
-    return t ? tile(t, opts) : null
-  }
-
-  const stage = computeStageLayout({
+  const liveStage = computeStageLayout({
     breakpoint,
     selfUid: localUid,
     peerUids: peerData.map((p) => p.uid),
@@ -91,6 +100,17 @@ export function VideoGrid() {
     presentingUid,
     layout,
   })
+  // People joining/leaving, pins and layout switches animate: the stage shows a
+  // transitioned copy of the layout (one frame behind the store), and someone
+  // who just left keeps their last tile data so they can fade out.
+  const stage = useTransitionedValue(liveStage, layoutKey, 'layout')
+  const [leavingCache] = useState(() => new Map<string, TileData>())
+  const byUid = retainLeaving(leavingCache, new Map(allTiles.map((t) => [t.uid, t])), uidsOf(stage))
+  const render = (uid: string, opts: { compact?: boolean; pinnable?: boolean } = {}) => {
+    const t = byUid.get(uid)
+    return t ? tile(t, opts) : null
+  }
+
 
   // Self-view in the corner: portrait on phones, landscape elsewhere.
   const pip = (uid: string | null) =>

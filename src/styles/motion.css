@@ -72,6 +72,19 @@
   animation-timing-function: var(--calm-fade-ease);
 }
 
+/* Video tiles: glide to new positions; newcomers grow in, leavers shrink out
+   (exits are faster than entrances). */
+::view-transition-group(.tile) {
+  animation-duration: var(--calm-move);
+  animation-timing-function: var(--calm-move-ease);
+}
+::view-transition-new(.tile):only-child {
+  animation: var(--calm-move) var(--calm-move-ease) both vt-enter;
+}
+::view-transition-old(.tile):only-child {
+  animation: var(--calm-fade-fast) var(--calm-fade-fast-ease) both vt-exit;
+}
+
 /* Reduced motion: a quick crossfade only, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

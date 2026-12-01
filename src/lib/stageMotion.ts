@@ -1,0 +1,37 @@
+import type { StageLayout } from './stageLayout'
+
+/** One stable, valid `view-transition-name` per person, so their tile can glide. */
+export function tileTransitionName(uid: string): string {
+  return 'tile-' + uid.replace(/[^A-Za-z0-9_-]/g, '_')
+}
+
+/** Changes whenever what the stage shows changes (who, where, which layout). */
+export function layoutKey(l: StageLayout): string {
+  switch (l.kind) {
+    case 'solo':
+      return `solo:${l.main}`
+    case 'stack':
+      return `stack:${l.tiles.join(',')}|pip:${l.pip}`
+    case 'grid':
+      return `grid${l.cols}:${l.tiles.join(',')}|pip:${l.pip ?? ''}`
+    case 'spotlight':
+      return `spot:${l.main}|${l.strip.join(',')}|pip:${l.pip ?? ''}`
+  }
+}
+
+/**
+ * Tile data for every uid on screen. Someone who just left is still shown for
+ * one transition (so their tile can fade out) — use their last known data
+ * until they're no longer displayed. Mutates `cache` to remember the latest.
+ */
+export function retainLeaving<T>(cache: Map<string, T>, live: Map<string, T>, shownUids: string[]): Map<string, T> {
+  for (const [uid, data] of live) cache.set(uid, data)
+  const shown = new Set(shownUids)
+  for (const uid of [...cache.keys()]) if (!shown.has(uid) && !live.has(uid)) cache.delete(uid)
+  const out = new Map<string, T>()
+  for (const uid of shownUids) {
+    const data = live.get(uid) ?? cache.get(uid)
+    if (data !== undefined) out.set(uid, data)
+  }
+  return out
+}
