@@ -84,6 +84,10 @@ export function VideoTile({
     (connectionState === 'disconnected' || connectionState === 'failed')
 
   const displayName = isLocal ? `${name} (you)` : name
+  // Mirror the local camera like a mirror — except the back camera, which
+  // should read the right way round.
+  const facing = isLocal ? stream?.getVideoTracks()[0]?.getSettings().facingMode : undefined
+  const mirror = isLocal && !isScreen && !inPiP && facing !== 'environment'
 
   return (
     <div
@@ -115,7 +119,7 @@ export function VideoTile({
             // Screens are letterboxed (object-contain) and never mirrored; camera
             // tiles fill (object-cover) and the local camera is mirrored.
             isScreen ? 'bg-stage object-contain' : 'object-cover',
-            isLocal && !isScreen && !inPiP && 'scale-x-[-1]',
+            mirror && 'scale-x-[-1]',
             // A shared screen stays visible even if the camera was off.
             isVideoOff && !isScreen && 'hidden'
           )}

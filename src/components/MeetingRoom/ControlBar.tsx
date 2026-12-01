@@ -11,6 +11,7 @@ import {
   PictureInPicture2,
   Smile,
   Sparkles,
+  SwitchCamera,
   Users,
   Video,
   VideoOff,
@@ -21,6 +22,7 @@ import { useRecording } from '@/hooks/useRecording'
 import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
 import { REACTION_EMOJIS } from '@/lib/emoji'
 import { isOverlayOpen, shouldLeaveOnEscape } from '@/lib/keyboard'
+import { canSwitchCamera } from '@/lib/camera'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/expressive/button'
 import { Toolbar } from '@/components/expressive/toolbar'
@@ -190,6 +192,38 @@ export function ControlBar({
     addToast(raising ? 'Hand raised' : 'Hand lowered', 'info')
   }
 
+  // Cameras available for "Switch camera" (kept fresh as devices come and go).
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
+  useEffect(() => {
+    const md = navigator.mediaDevices
+    if (!md?.enumerateDevices) return
+    const refresh = () =>
+      md
+        .enumerateDevices()
+        .then((all) => setCameras(all.filter((d) => d.kind === 'videoinput')))
+        .catch(() => {})
+    refresh()
+    md.addEventListener?.('devicechange', refresh)
+    return () => md.removeEventListener?.('devicechange', refresh)
+  }, [])
+
+  const handleSwitchCamera = async () => {
+    // Blur wraps the camera track; take it off, switch, then put it back on the
+    // new camera (its effect only re-runs when videoEffect changes).
+    const wasBlurred = useMeetingStore.getState().videoEffect === 'blur'
+    try {
+      if (wasBlurred) {
+        setVideoEffect('none')
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      await mediaStream.flipCamera()
+    } catch {
+      addToast('Could not switch camera', 'error')
+    } finally {
+      if (wasBlurred) setVideoEffect('blur')
+    }
+  }
+
   const blurLabel = videoEffect === 'blur' ? 'Turn off background blur' : 'Blur background'
   const recordLabel = isRecording ? 'Stop recording' : 'Record meeting'
   const layoutLabel = layout === 'grid' ? 'Switch to spotlight layout' : 'Switch to grid layout'
@@ -216,6 +250,9 @@ export function ControlBar({
             onSelect: toggleParticipants,
           },
         ]
+      : []),
+    ...(canSwitchCamera(cameras, isScreenSharing)
+      ? [{ key: 'flip', label: 'Switch camera', icon: <SwitchCamera aria-hidden />, onSelect: handleSwitchCamera }]
       : []),
     {
       key: 'blur',
