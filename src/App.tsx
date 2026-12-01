@@ -6,6 +6,7 @@ import { PreJoinScreen } from '@/components/PreJoinScreen'
 import { PostCallScreen } from '@/components/PostCallScreen'
 import { Wordmark } from '@/components/Wordmark'
 import { Loading } from '@/components/expressive/loading'
+import { ToastHost } from '@/components/Toaster'
 
 function App() {
   const [mounted, setMounted] = useState(false)
@@ -35,19 +36,16 @@ function App() {
   const roomIdFromUrl = pathMatch?.[1]
 
   // Determine which screen to show
-  switch (phase) {
-    case 'inmeeting':
-      return <MeetingRoom />
+  const screen =
+    phase === 'inmeeting' ? (
+      <MeetingRoom />
+    ) : phase === 'left' ? (
+      <PostCallScreen />
+    ) : (
+      <PreJoinScreen roomId={roomIdFromUrl ?? undefined} />
+    )
 
-    case 'left':
-      return <PostCallScreen />
-
-    case 'prejoin':
-    case 'joining':
-    case 'idle':
-    default:
-      return <PreJoinScreen roomId={roomIdFromUrl ?? undefined} />
-  }
+  return <ToastHost>{screen}</ToastHost>
 }
 
 export default App

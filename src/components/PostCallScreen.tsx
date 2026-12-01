@@ -1,5 +1,9 @@
+import { House, RotateCcw } from 'lucide-react'
 import { useMeetingStore } from '@/store/meetingStore'
-import { button } from '@/components/ui/button'
+import { Button } from '@/components/expressive/button'
+import { Card } from '@/components/expressive/card'
+import { Shape } from '@/components/expressive/shape'
+import { ThemePicker } from '@/components/ThemePicker'
 import { Wordmark } from '@/components/Wordmark'
 
 function formatDuration(seconds: number) {
@@ -16,34 +20,47 @@ export function PostCallScreen() {
   const duration = joinedAt ? Math.floor((Date.now() - joinedAt) / 1000) : 0
 
   return (
-    <div className="flex min-h-screen flex-col bg-cloud">
-      <header className="border-b border-hairline-soft bg-canvas">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center px-4 sm:px-8">
-          <Wordmark />
-        </div>
+    <div className="flex min-h-dvh flex-col bg-surface pb-[env(safe-area-inset-bottom)] text-on-surface">
+      <header className="mx-auto flex w-full max-w-[1200px] items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6">
+        <Wordmark />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <section
+      <main className="flex flex-1 items-center justify-center px-4 py-10">
+        <Card
+          variant="filled"
           aria-labelledby="left-title"
-          className="w-full max-w-md rounded-2xl border border-hairline-soft bg-canvas p-8 text-center shadow-raised"
+          className="w-full max-w-md items-center gap-2 rounded-shape-extra-large p-8 text-center"
         >
-          <h1 id="left-title" className="text-[28px] font-medium leading-[1.21] text-ink">
+          <Shape name="cookie-9" className="mb-4 size-20 text-primary-container" />
+          <h1 id="left-title" className="text-headline-medium">
             You left the meeting
           </h1>
-          <p className="mt-2 text-base text-charcoal">
-            You were in the call for <span className="font-semibold text-ink tabular-nums">{formatDuration(duration)}</span>.
+          <p className="text-body-large text-on-surface-variant">
+            You were in the call for{' '}
+            <span className="font-semibold tabular-nums text-on-surface">{formatDuration(duration)}</span>.
           </p>
 
-          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-            <button onClick={() => { window.location.href = '/' }} className={button({ variant: 'secondary' })}>
-              Back to start
-            </button>
-            <button onClick={() => { window.location.reload() }} className={button({ variant: 'ink' })}>
+          <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button size="md" icon={<RotateCcw aria-hidden />} onClick={() => window.location.reload()}>
               Rejoin
-            </button>
+            </Button>
+            <Button
+              size="md"
+              variant="tonal"
+              icon={<House aria-hidden />}
+              onClick={() => {
+                window.location.href = '/'
+              }}
+            >
+              Back to start
+            </Button>
           </div>
-        </section>
+
+          <div className="mt-6 w-full border-t border-outline-variant pt-5">
+            <p className="mb-2 text-label-large text-on-surface-variant">Appearance</p>
+            <ThemePicker />
+          </div>
+        </Card>
       </main>
     </div>
   )
