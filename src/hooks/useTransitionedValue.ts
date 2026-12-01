@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { runViewTransition, type TransitionType } from '@/lib/viewTransition'
 
 /**
@@ -16,7 +16,9 @@ export function useTransitionedValue<T>(
 ): T {
   const [shown, setShown] = useState(value)
   const latest = useRef(value)
-  latest.current = value
+  useLayoutEffect(() => {
+    latest.current = value
+  })
 
   const nextKey = key(value)
   const shownKey = key(shown)

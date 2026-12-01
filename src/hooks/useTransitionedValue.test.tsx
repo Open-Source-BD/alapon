@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useTransitionedValue } from './useTransitionedValue'
 
-type Doc = Document & { startViewTransition?: unknown }
+type Doc = { startViewTransition?: unknown }
 let starts: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
@@ -11,10 +11,10 @@ beforeEach(() => {
     queueMicrotask(() => (typeof arg === 'function' ? arg : arg.update)())
     return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() }
   })
-  ;(document as Doc).startViewTransition = starts
+  ;(document as unknown as Doc).startViewTransition = starts
 })
 afterEach(() => {
-  delete (document as Doc).startViewTransition
+  delete (document as unknown as Doc).startViewTransition
 })
 
 const byKey = (v: { k: string }) => v.k

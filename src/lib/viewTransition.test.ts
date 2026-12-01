@@ -57,11 +57,11 @@ describe('runViewTransition', () => {
 
   it('applies the update even if the transition is skipped', async () => {
     const update = vi.fn()
-    const skipped = Promise.reject(new DOMException('Skipped', 'AbortError'))
     const doc = {
-      startViewTransition: vi.fn((arg: { update: () => void }) => {
-        arg.update()
-        return { ready: skipped, finished: skipped, updateCallbackDone: Promise.resolve(), skipTransition: () => {} }
+      startViewTransition: vi.fn((arg: { update: () => void } | (() => void)) => {
+        ;(typeof arg === 'function' ? arg : arg.update)()
+        const skipped = () => Promise.reject(new DOMException('Skipped', 'AbortError'))
+        return { ready: skipped(), finished: skipped(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} }
       }),
     } as unknown as Document
     runViewTransition(update, { doc })
