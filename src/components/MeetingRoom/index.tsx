@@ -47,6 +47,7 @@ export function MeetingRoom() {
     sendFile,
     startScreenShare,
     stopScreenShare,
+    switchCamera,
   } = useWebRTC(roomId)
   const mediaStream = useMediaStream()
   const isLandscapeRail = useCompactLandscape()
@@ -198,6 +199,7 @@ export function MeetingRoom() {
         onReaction={sendReaction}
         startScreenShare={startScreenShare}
         stopScreenShare={stopScreenShare}
+        switchCamera={switchCamera}
         elapsedLabel={elapsedLabel}
         roomId={roomId}
       />

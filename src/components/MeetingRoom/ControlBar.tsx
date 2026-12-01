@@ -37,6 +37,8 @@ interface ControlBarProps {
   // senders + data channel). ControlBar just triggers it.
   startScreenShare: () => Promise<void>
   stopScreenShare: () => Promise<void>
+  /** Next camera (owned by useWebRTC, which holds the peer senders). */
+  switchCamera: () => Promise<void>
   /** "12:03" — time in the meeting, shown bottom-left on desktop. */
   elapsedLabel: string
   roomId: string | null
@@ -47,6 +49,7 @@ export function ControlBar({
   onReaction,
   startScreenShare,
   stopScreenShare,
+  switchCamera,
   elapsedLabel,
   roomId,
 }: ControlBarProps) {
@@ -216,7 +219,7 @@ export function ControlBar({
         setVideoEffect('none')
         await new Promise((r) => setTimeout(r, 100))
       }
-      await mediaStream.flipCamera()
+      await switchCamera()
     } catch {
       addToast('Could not switch camera', 'error')
     } finally {

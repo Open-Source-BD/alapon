@@ -10,6 +10,7 @@ import type { SignalingCallbacks } from './useSignaling'
 import { useActiveSpeaker } from './useActiveSpeaker'
 import { useConnectionQuality } from './useConnectionQuality'
 import { BlurProcessor } from '@/lib/blurProcessor'
+import { nextCameraId, replaceCameraTrack } from '@/lib/camera'
 
 interface PeerConnection {
   pc: RTCPeerConnection
@@ -806,6 +807,38 @@ export function useWebRTC(roomId: string | null) {
     }
   }, [])
 
+  // Front ↔ back camera (phones) / next webcam. Same replaceTrack pattern as
+  // blur and screen share: the camera track is swapped inside the existing
+  // localStream (recording, self-view and stop-on-leave keep working) and on
+  // every peer's video sender — no renegotiation. Callers turn blur off before
+  // and back on after; it's not offered while screen sharing.
+  const switchCamera = useCallback(async () => {
+    const stream = useMeetingStore.getState().localStream
+    const current = stream?.getVideoTracks()[0]
+    if (!stream || !current) return
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput')
+    const targetId = nextCameraId(devices, current.getSettings().deviceId)
+    if (!targetId) return
+    const acquire = async (deviceId: string) =>
+      (
+        await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        })
+      ).getVideoTracks()[0]
+    try {
+      await replaceCameraTrack({ stream, targetId, acquire })
+    } finally {
+      // Whatever camera ended up live (new, or the restored previous one) goes to peers.
+      const live = stream.getVideoTracks()[0]
+      if (live) {
+        peerConnectionsRef.current.forEach(({ pc }) => {
+          const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video')
+          if (sender) sender.replaceTrack(live).catch(() => {})
+        })
+      }
+    }
+  }, [])
+
   return {
     initiateCall,
     hangupPeer,
@@ -818,5 +851,6 @@ export function useWebRTC(roomId: string | null) {
     sendFile,
     startScreenShare,
     stopScreenShare,
+    switchCamera,
   }
 }

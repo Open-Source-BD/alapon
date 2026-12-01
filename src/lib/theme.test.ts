@@ -34,3 +34,36 @@ describe('applyTheme', () => {
     expect(el.dataset.theme).toBe('warm')
   })
 })
+
+describe('when the browser blocks storage entirely', () => {
+  // Chrome "Block all cookies" / sandboxed iframes: merely reading
+  // window.localStorage throws a SecurityError.
+  const original = Object.getOwnPropertyDescriptor(window, 'localStorage')!
+  const block = () =>
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    })
+  const restore = () => Object.defineProperty(window, 'localStorage', original)
+
+  it('readStoredTheme falls back to night', () => {
+    block()
+    try {
+      expect(readStoredTheme()).toBe('night')
+    } finally {
+      restore()
+    }
+  })
+  it('applyTheme still applies without throwing', () => {
+    block()
+    try {
+      const el = document.createElement('html')
+      expect(() => applyTheme('warm', el)).not.toThrow()
+      expect(el.dataset.theme).toBe('warm')
+    } finally {
+      restore()
+    }
+  })
+})

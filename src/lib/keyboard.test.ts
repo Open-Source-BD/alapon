@@ -40,3 +40,17 @@ describe('isOverlayOpen', () => {
     expect(isOverlayOpen(document)).toBe(false)
   })
 })
+
+describe('isOverlayOpen and toasts', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+  it('does not count a visible toast as an open overlay', () => {
+    document.body.innerHTML = '<div role="dialog" data-slot="toast">Hand raised</div>'
+    expect(isOverlayOpen(document)).toBe(false)
+  })
+  it('does not count an error toast (alertdialog) either', () => {
+    document.body.innerHTML = '<div role="alertdialog" data-slot="toast">Could not share</div>'
+    expect(isOverlayOpen(document)).toBe(false)
+  })
+})
