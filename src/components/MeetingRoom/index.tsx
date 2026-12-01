@@ -13,6 +13,7 @@ import { Toaster } from '../Toaster'
 import { MAX_PARTICIPANTS } from '@/lib/constants'
 import { useMutedSpeakingWarning } from '@/hooks/useMutedSpeakingWarning'
 import { useWakeLock } from '@/hooks/useWakeLock'
+import { runViewTransition } from '@/lib/viewTransition'
 import { IconButton } from '@/components/expressive/icon-button'
 import { TopBar } from './TopBar'
 import { useCompactLandscape } from '@/hooks/useBreakpoint'
@@ -110,11 +111,19 @@ export function MeetingRoom() {
       // reset() wipes it (and would reset phase to 'idle', hiding PostCallScreen
       // entirely), so capture it first and restore phase/joinedAt afterward.
       const joinedAt = useMeetingStore.getState().joinedAt
-      mediaStream.stopMedia()
-      reset()
-      setJoinedAt(joinedAt)
-      // PostCallScreen stays up until the person picks Rejoin or Back to start.
-      setPhase('left')
+      // One "screen" transition for the whole leave: the old snapshot is the
+      // live call (not an already-emptied one), and the stage/panel updates
+      // triggered by reset() land inside it instead of starting their own.
+      runViewTransition(
+        () => {
+          mediaStream.stopMedia()
+          reset()
+          setJoinedAt(joinedAt)
+          // PostCallScreen stays up until the person picks Rejoin or Back to start.
+          setPhase('left')
+        },
+        { type: 'screen' },
+      )
     } catch (error) {
       console.error('Failed to leave meeting:', error)
     }

@@ -50,3 +50,13 @@ export function panelTransitionKey(
   if (breakpoint !== 'desktop' || sideways) return null
   return `${open}:${tab}`
 }
+
+/**
+ * Whether stage changes (joins, leaves, pins) may use a page transition. Not
+ * while a phone/tablet sheet covers the stage: named tiles are painted above
+ * the page snapshot, so they'd flash over the open sheet.
+ */
+export function stageAnimates(breakpoint: 'phone' | 'tablet' | 'desktop', sideways: boolean, panelOpen: boolean): boolean {
+  if (!panelOpen) return true
+  return breakpoint === 'desktop' && !sideways
+}

@@ -2,6 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useTransitionedValue } from './useTransitionedValue'
 
+// A transition's update stays "in progress" for two ticks (so follow-up React
+// effects join it); let that window pass between tests.
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 0))
+  await new Promise((r) => setTimeout(r, 0))
+  await new Promise((r) => setTimeout(r, 0))
+})
+
+
 type Doc = { startViewTransition?: unknown }
 let starts: ReturnType<typeof vi.fn>
 
