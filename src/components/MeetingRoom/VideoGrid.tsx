@@ -103,7 +103,7 @@ export function VideoGrid() {
       </div>
     )
 
-  const frame = (children: ReactNode) => <div className="relative min-h-0 flex-1 p-1.5 sm:p-2">{children}</div>
+  const frame = (children: ReactNode) => <div className="relative min-h-0 min-w-0 flex-1 p-1.5 sm:p-2">{children}</div>
 
   switch (stage.kind) {
     case 'solo':
