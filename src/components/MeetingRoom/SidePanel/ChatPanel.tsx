@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send, X, Smile, CornerUpLeft, Copy, Trash2, SmilePlus, Check, CheckCheck, Paperclip, FileText, Download, MoreHorizontal } from 'lucide-react'
+import { SendHorizontal, X, Smile, CornerUpLeft, Copy, Trash2, SmilePlus, Check, CheckCheck, Paperclip, FileText, Download, MoreHorizontal } from 'lucide-react'
 import { useMeetingStore, type ChatMessage, type ReplyRef } from '@/store/meetingStore'
 import { EmojiPicker } from '../EmojiPicker'
 import { REACTION_EMOJIS } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
-import { iconButton } from '@/components/ui/button'
+import { IconButton } from '@/components/expressive/icon-button'
+
+// Small round text-colored icon button used for message actions and the composer.
+const plainIcon = (size: 'sm' | 'md') =>
+  cn(
+    'state-layer focus-ring relative inline-flex shrink-0 items-center justify-center rounded-pill text-on-surface-variant',
+    size === 'sm' ? 'size-8' : 'size-10',
+  )
 
 interface ChatPanelProps {
   // Provided by MeetingRoom's single useWebRTC instance so chat uses the same
@@ -25,12 +32,12 @@ function formatBytes(n: number): string {
 
 // ✓ sent, ✓✓ delivered to everyone, ✓✓ (cobalt) seen by everyone.
 function ReceiptTicks({ msg, peerCount }: { msg: ChatMessage; peerCount: number }) {
-  if (peerCount === 0) return <Check className="h-3.5 w-3.5 text-steel" aria-label="Sent" />
+  if (peerCount === 0) return <Check className="h-3.5 w-3.5 text-on-surface-variant" aria-label="Sent" />
   const seen = (msg.seenBy?.length ?? 0) >= peerCount
   const delivered = (msg.deliveredTo?.length ?? 0) >= peerCount
   if (seen) return <CheckCheck className="h-3.5 w-3.5 text-primary" aria-label="Seen by everyone" />
-  if (delivered) return <CheckCheck className="h-3.5 w-3.5 text-steel" aria-label="Delivered" />
-  return <Check className="h-3.5 w-3.5 text-steel" aria-label="Sent" />
+  if (delivered) return <CheckCheck className="h-3.5 w-3.5 text-on-surface-variant" aria-label="Delivered" />
+  return <Check className="h-3.5 w-3.5 text-on-surface-variant" aria-label="Sent" />
 }
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
@@ -46,7 +53,7 @@ function linkify(text: string, onPrimary = false) {
         href={part}
         target="_blank"
         rel="noopener noreferrer"
-        className={cn('break-all underline underline-offset-2', onPrimary ? 'text-white' : 'text-primary-deep')}
+        className={cn('break-all underline underline-offset-2', onPrimary ? 'text-on-primary-container' : 'text-primary')}
       >
         {part}
       </a>
@@ -81,13 +88,13 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
     minute: '2-digit',
   })
 
-  const actionBtn = cn(iconButton({ tone: 'plain', size: 'sm' }))
+  const actionBtn = cn(plainIcon('sm'))
 
   return (
     <div className={cn('group relative flex flex-col gap-1', isOwn ? 'items-end' : 'items-start')}>
       <div className={cn('flex items-baseline gap-2 px-1', isOwn && 'flex-row-reverse')}>
-        <span className="text-xs font-bold text-ink">{isOwn ? 'You' : msg.fromName}</span>
-        <span className="text-xs text-steel">{time}</span>
+        <span className="text-xs font-bold text-on-surface">{isOwn ? 'You' : msg.fromName}</span>
+        <span className="text-xs text-on-surface-variant">{time}</span>
         {isOwn && !msg.deleted && <ReceiptTicks msg={msg} peerCount={peerCount} />}
       </div>
 
@@ -98,9 +105,9 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
             msg.file && !msg.deleted && msg.file.type.startsWith('image/')
               ? ''
               : isOwn
-                ? 'rounded-br-md bg-primary px-3.5 py-2 text-white'
-                : 'rounded-bl-md bg-cloud px-3.5 py-2 text-ink',
-            msg.deleted && 'bg-cloud text-steel'
+                ? 'rounded-br-md bg-primary-container px-3.5 py-2 text-on-primary-container'
+                : 'rounded-bl-md bg-surface-container-highest px-3.5 py-2 text-on-surface',
+            msg.deleted && 'bg-surface-container-high text-on-surface-variant'
           )}
         >
           {/* Quoted reply */}
@@ -108,7 +115,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
             <div
               className={cn(
                 'mb-1.5 rounded-lg border-l-[3px] px-2 py-1 text-xs',
-                isOwn ? 'border-white/70 bg-white/15 text-white/90' : 'border-primary bg-canvas text-charcoal'
+                isOwn ? 'border-on-primary-container/60 bg-on-primary-container/10 text-on-primary-container' : 'border-primary bg-surface text-on-surface-variant'
               )}
             >
               <span className="font-bold">{msg.replyTo.fromName}</span>
@@ -117,14 +124,14 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
           )}
 
           {msg.deleted ? (
-            <p className="text-sm italic text-steel">This message was deleted</p>
+            <p className="text-sm italic text-on-surface-variant">This message was deleted</p>
           ) : msg.file ? (
             msg.file.type.startsWith('image/') ? (
               <a href={msg.file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open image ${msg.file.name}`}>
                 <img
                   src={msg.file.url}
                   alt={msg.file.name}
-                  className="max-h-56 max-w-full rounded-2xl border border-hairline-soft object-cover"
+                  className="max-h-56 max-w-full rounded-2xl border border-outline-variant object-cover"
                 />
               </a>
             ) : (
@@ -137,14 +144,14 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                 <span
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                    isOwn ? 'bg-white/20' : 'bg-canvas'
+                    isOwn ? 'bg-on-primary-container/15' : 'bg-surface'
                   )}
                 >
                   <FileText className="h-5 w-5" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{msg.file.name}</span>
-                  <span className={cn('text-xs', isOwn ? 'text-white/80' : 'text-steel')}>
+                  <span className={cn('text-xs', 'opacity-80')}>
                     {formatBytes(msg.file.size)}
                   </span>
                 </span>
@@ -179,7 +186,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                 <div
                   role="menu"
                   className={cn(
-                    'absolute top-9 z-30 flex items-center gap-0.5 rounded-full border border-hairline-soft bg-canvas p-1 shadow-float',
+                    'absolute top-9 z-30 flex items-center gap-0.5 rounded-pill bg-surface-container-high p-1 shadow-elevation-2',
                     isOwn ? 'left-0' : 'right-0'
                   )}
                 >
@@ -196,7 +203,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                     {reactOpen && (
                       <div
                         className={cn(
-                          'absolute top-full z-40 mt-2 flex gap-0.5 rounded-full border border-hairline-soft bg-canvas p-1 shadow-float',
+                          'absolute top-full z-40 mt-2 flex gap-0.5 rounded-pill bg-surface-container-high p-1 shadow-elevation-2',
                           isOwn ? 'left-0' : 'right-0'
                         )}
                       >
@@ -208,7 +215,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                               closeMenus()
                             }}
                             aria-label={`React with ${e}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-lg transition-colors hover:bg-cloud focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            className="flex h-8 w-8 items-center justify-center rounded-pill text-lg transition-colors hover:bg-surface-container-highest focus-ring"
                           >
                             {e}
                           </button>
@@ -248,7 +255,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                         closeMenus()
                       }}
                       aria-label="Delete message for everyone"
-                      className={cn(actionBtn, 'hover:bg-critical-tint hover:text-critical')}
+                      className={cn(actionBtn, 'hover:bg-error-container hover:text-on-error-container')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -272,10 +279,10 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
                 aria-pressed={mine}
                 aria-label={`${emoji} ${uids.length}${mine ? ', you reacted' : ''}`}
                 className={cn(
-                  'flex h-7 items-center gap-1 rounded-full border px-2 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  'flex h-7 items-center gap-1 rounded-pill border px-2 text-xs font-bold transition-colors focus-ring',
                   mine
-                    ? 'border-primary bg-primary-tint text-primary-deep'
-                    : 'border-hairline-soft bg-canvas text-charcoal hover:bg-cloud'
+                    ? 'border-primary bg-primary-container text-on-primary-container'
+                    : 'border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-container-high'
                 )}
               >
                 <span>{emoji}</span>
@@ -319,7 +326,6 @@ export function ChatPanel({
   const localUid = useMeetingStore((s) => s.localUid)
   const peers = useMeetingStore((s) => s.peers)
   const peersTyping = useMeetingStore((s) => s.peersTyping)
-  const toggleChat = useMeetingStore((s) => s.toggleChat)
   const addToast = useMeetingStore((s) => s.addToast)
 
   const peerCount = Object.keys(peers).length
@@ -413,23 +419,12 @@ export function ChatPanel({
           : 'Several people are typing…'
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-canvas">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline-soft px-5">
-        <h2 className="text-lg font-bold text-ink">Chat</h2>
-        <button
-          onClick={toggleChat}
-          aria-label="Close chat panel"
-          className={iconButton({ tone: 'plain', size: 'md' })}
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Chat messages">
         {chatMessages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <p className="text-sm font-bold text-ink">No messages yet</p>
-            <p className="mt-1 text-sm text-steel">
+            <p className="text-sm font-bold text-on-surface">No messages yet</p>
+            <p className="mt-1 text-sm text-on-surface-variant">
               Messages and files go straight to people in the call and disappear when it ends.
             </p>
           </div>
@@ -454,35 +449,35 @@ export function ChatPanel({
       </div>
 
       {/* Typing indicator */}
-      <div className="h-5 px-5 text-xs text-steel" aria-live="polite">
+      <div className="h-5 px-5 text-xs text-on-surface-variant" aria-live="polite">
         {typingLabel}
       </div>
 
       {/* Reply bar */}
       {replyingTo && (
-        <div className="mx-4 mb-2 flex items-center justify-between gap-2 rounded-xl border-l-[3px] border-primary bg-cloud py-1.5 pl-3 pr-1 text-xs">
+        <div className="mx-4 mb-2 flex items-center justify-between gap-2 rounded-xl border-l-[3px] border-primary bg-surface-container-high py-1.5 pl-3 pr-1 text-xs">
           <div className="min-w-0">
-            <span className="font-bold text-ink">Replying to {replyingTo.fromName}</span>
-            <p className="truncate text-steel">{replyingTo.text}</p>
+            <span className="font-bold text-on-surface">Replying to {replyingTo.fromName}</span>
+            <p className="truncate text-on-surface-variant">{replyingTo.text}</p>
           </div>
           <button
             onClick={() => setReplyingTo(null)}
             aria-label="Cancel reply"
-            className={iconButton({ tone: 'plain', size: 'sm' })}
+            className={plainIcon('sm')}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      <div className="border-t border-hairline-soft p-3">
-        <div className="flex items-end gap-1 rounded-3xl border border-hairline bg-canvas p-1 transition-colors focus-within:border-focus focus-within:shadow-[inset_0_0_0_1px_var(--color-focus)]">
+      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-end gap-1 rounded-3xl border border-outline bg-surface p-1 transition-colors focus-within:border-primary focus-within:shadow-[inset_0_0_0_1px_var(--ex-color-primary)]">
           <div className="relative">
             <button
               onClick={() => setEmojiOpen((o) => !o)}
               aria-label="Insert emoji"
               aria-expanded={emojiOpen}
-              className={iconButton({ tone: 'plain', size: 'md' })}
+              className={plainIcon('md')}
             >
               <Smile className="h-5 w-5" />
             </button>
@@ -498,7 +493,7 @@ export function ChatPanel({
           <button
             onClick={() => fileInputRef.current?.click()}
             aria-label="Attach a file (up to 25 MB)"
-            className={iconButton({ tone: 'plain', size: 'md' })}
+            className={plainIcon('md')}
           >
             <Paperclip className="h-5 w-5" />
           </button>
@@ -529,18 +524,19 @@ export function ChatPanel({
             onKeyDown={handleKeyDown}
             placeholder="Message everyone"
             aria-describedby="chat-hint"
-            className="min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-ink placeholder:text-steel focus:outline-none"
+            className="min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
           />
-          <button
+          <IconButton
             onClick={handleSendMessage}
             disabled={!messageText.trim()}
             aria-label="Send message"
-            className={cn(iconButton({ size: 'md' }), 'bg-primary text-white hover:bg-primary-deep disabled:bg-cloud disabled:text-steel disabled:opacity-100')}
+            variant="filled"
+            size="sm"
           >
-            <Send className="h-4 w-4" />
-          </button>
+            <SendHorizontal aria-hidden />
+          </IconButton>
         </div>
-        <p id="chat-hint" className="mt-2 px-2 text-xs text-steel">
+        <p id="chat-hint" className="mt-2 px-2 text-xs text-on-surface-variant">
           Enter to send, Shift+Enter for a new line
         </p>
       </div>
