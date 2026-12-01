@@ -4,22 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Alapon is a serverless, peer-to-peer video meeting app (Google Meet-style) — Vite + React 19 + TypeScript, Tailwind v4, Zustand+immer. There is no backend: Firebase Realtime Database is used **only** for signaling/presence; all media, chat, files, and reactions flow directly between peers over WebRTC (mesh topology).
+Alapon is a serverless, peer-to-peer video meeting app (Google Meet-style) — Vite + React 19 + TypeScript, Tailwind v4, Expressive (Material 3 Expressive, on Base UI), Zustand+immer. There is no backend: Firebase Realtime Database is used **only** for signaling/presence; all media, chat, files, and reactions flow directly between peers over WebRTC (mesh topology).
 
 **Privacy is the product's core constraint.** Features must run on-device (e.g. background blur via MediaPipe in-browser, recording composited locally and downloaded as .webm). Do not add anything that sends user media, chat, or metadata to a third-party service.
 
 ## Commands
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local   # fill VITE_FIREBASE_* and optional VITE_TURN_* (Metered.ca)
-npm run dev                  # http://localhost:5173
-npm run build                # tsc -b && vite build — this is the type check
-npm run lint                 # eslint .
-npm run preview
+pnpm dev                     # http://localhost:5173
+pnpm build                   # tsc -b && vite build — this is the type check
+pnpm lint                    # eslint . (vendored Expressive code is ignored)
+pnpm test                    # vitest — pure logic in src/lib/*.test.ts and hooks
+pnpm themes                  # regenerate src/themes.css from scripts/gen-themes.ts
 ```
 
-There is no test suite. Verify changes with `npm run build` + `npm run lint`, and for call behavior by opening the same room URL in two browser windows.
+Verify changes with `pnpm test` + `pnpm build` + `pnpm lint`, check layouts at 360px, 768px and 1280px in all three themes, and for call behavior open the same room URL in two browser windows. Decision logic (stage layout, breakpoints, Esc handling, theme storage, camera switching) is kept in pure `src/lib/*` modules with tests — keep it that way.
 
 ## Architecture
 
@@ -43,8 +44,14 @@ There is no test suite. Verify changes with `npm run build` + `npm run lint`, an
 
 ## Styling
 
-Follow `DESIGN.md` ("Midnight Signal"). Tokens live in `src/index.css` under `@theme` (Tailwind v4). Use only semantic tokens (`bg-surface`, `text-muted`, `bg-accent`, `font-display`, …), never raw palette classes like `gray-900`. Text/icons on `accent`/`success`/`warn` must be `text-accent-ink`; white only on `danger`/`elevated`. Every control needs `focus-visible:ring-2 focus-visible:ring-accent` and an `aria-label` (plus `aria-pressed` for toggles). Import alias `@/` → `src/`.
+Follow `DESIGN.md`. UI is built from Expressive components in `src/components/expressive/` (vendored by the Expressive CLI — add more with `npx @grenishrai/expressive add <name>`, don't hand-edit them). Three user-selectable themes (Night default, Daylight, Warm) live in `src/themes.css` (generated) and are switched via `data-theme` on `<html>`; the choice is stored in `localStorage` only.
+
+- Use only semantic utilities: Expressive roles (`bg-surface`, `text-on-surface-variant`, `bg-primary`, `bg-error-container`, …), stage tokens (`bg-stage`, `bg-stage-tile`, `text-on-stage`, `rounded-tile`) and status tokens (`bg-warn`, `bg-good`). Never raw palette classes like `gray-900`.
+- Anything on the video stage goes inside `.stage-scope` so it stays dark in every theme.
+- Icons: `lucide-react` only. Every control needs a visible focus state (`focus-ring`) and an `aria-label` (plus `aria-pressed` for toggles).
+- Responsive behavior comes from `useBreakpoint()` / `useCompactLandscape()` (a sideways phone counts as a phone). Import alias `@/` → `src/`.
 
 ## Notes
 
 - README says React 18 and Cloudflare Pages; actual deps are React 19 and the repo ships a `vercel.json`.
+- pnpm is the package manager (`pnpm-lock.yaml`); `package-lock.json` is stale.
