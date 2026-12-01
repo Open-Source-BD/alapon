@@ -44,26 +44,30 @@ export function DeviceSettings({
           className={cn('size-5 text-on-surface-variant transition-transform spring-spatial-fast', open && 'rotate-180')}
         />
       </button>
-      <div id={panelId} hidden={!open} className="space-y-4 px-4 pb-4">
-        {cameras.length > 0 && (
-          <Select
-            label="Camera"
-            items={items(cameras, 'Camera')}
-            value={selectedCamera}
-            onValueChange={(v) => typeof v === 'string' && onCameraChange(v)}
-          />
-        )}
-        {mics.length > 0 && (
-          <Select
-            label="Microphone"
-            items={items(mics, 'Microphone')}
-            value={selectedMic}
-            onValueChange={(v) => typeof v === 'string' && onMicChange(v)}
-          />
-        )}
+      <div id={panelId} className="reveal" data-open={open ? '' : undefined} inert={!open}>
         <div>
-          <p className="mb-2 text-label-large text-on-surface-variant">Appearance</p>
-          <ThemePicker />
+          <div className="space-y-4 px-4 pb-4">
+            {cameras.length > 0 && (
+              <Select
+                label="Camera"
+                items={items(cameras, 'Camera')}
+                value={selectedCamera}
+                onValueChange={(v) => typeof v === 'string' && onCameraChange(v)}
+              />
+            )}
+            {mics.length > 0 && (
+              <Select
+                label="Microphone"
+                items={items(mics, 'Microphone')}
+                value={selectedMic}
+                onValueChange={(v) => typeof v === 'string' && onMicChange(v)}
+              />
+            )}
+            <div>
+              <p className="mb-2 text-label-large text-on-surface-variant">Appearance</p>
+              <ThemePicker />
+            </div>
+          </div>
         </div>
       </div>
     </div>

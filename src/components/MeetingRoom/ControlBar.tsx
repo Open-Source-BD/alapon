@@ -338,7 +338,7 @@ export function ControlBar({
       <div
         role="menu"
         aria-label="Reactions"
-        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-pill bg-surface-container-high p-1.5 shadow-elevation-3 sm:bottom-28"
+        className="enter-rise fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-pill bg-surface-container-high p-1.5 shadow-elevation-3 sm:bottom-28"
       >
         {REACTION_EMOJIS.map((emoji, i) => (
           <button

@@ -72,9 +72,11 @@ interface BubbleProps {
   onReact: (msgId: string, emoji: string) => void
   onDelete: (msgId: string) => void
   onCopy: (text: string) => void
+  /** True for messages that arrive while the panel is open — they ease in. */
+  animateIn?: boolean
 }
 
-function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDelete, onCopy }: BubbleProps) {
+function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDelete, onCopy, animateIn }: BubbleProps) {
   const [reactOpen, setReactOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -91,7 +93,7 @@ function MessageBubble({ msg, isOwn, localUid, peerCount, onReply, onReact, onDe
   const actionBtn = cn(plainIcon('sm'))
 
   return (
-    <div className={cn('group relative flex flex-col gap-1', isOwn ? 'items-end' : 'items-start')}>
+    <div className={cn('group relative flex flex-col gap-1', isOwn ? 'items-end' : 'items-start', animateIn && 'enter-rise')}>
       <div className={cn('flex items-baseline gap-2 px-1', isOwn && 'flex-row-reverse')}>
         <span className="text-xs font-bold text-on-surface">{isOwn ? 'You' : msg.fromName}</span>
         <span className="text-xs text-on-surface-variant">{time}</span>
@@ -323,6 +325,8 @@ export function ChatPanel({
   const seenSentRef = useRef<Set<string>>(new Set())
 
   const chatMessages = useMeetingStore((s) => s.chatMessages)
+  // Messages already there when the panel opens appear at once; new ones ease in.
+  const [initialIds] = useState(() => new Set(chatMessages.map((m) => m.id)))
   const localUid = useMeetingStore((s) => s.localUid)
   const peers = useMeetingStore((s) => s.peers)
   const peersTyping = useMeetingStore((s) => s.peersTyping)
@@ -433,6 +437,7 @@ export function ChatPanel({
             {chatMessages.map((msg) => (
               <MessageBubble
                 key={msg.id}
+                animateIn={!initialIds.has(msg.id)}
                 msg={msg}
                 isOwn={msg.fromUid === localUid}
                 localUid={localUid}

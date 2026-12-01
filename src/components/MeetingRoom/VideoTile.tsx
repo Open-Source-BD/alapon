@@ -169,7 +169,7 @@ export function VideoTile({
         {isHandRaised && (
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-shape-medium bg-warn text-label-medium text-on-warn',
+              'enter-pop inline-flex items-center gap-1 rounded-shape-medium bg-warn text-label-medium text-on-warn',
               compact ? 'p-1' : 'px-2.5 py-1'
             )}
           >
