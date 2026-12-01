@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { IconButton } from '@/components/expressive/icon-button'
 import { cn } from '@/lib/utils'
@@ -17,7 +18,8 @@ export function MediaToggle({
   labelOff,
   size = 'md',
   className,
-}: {
+  ...rest
+}: Omit<ComponentProps<'button'>, 'onToggle'> & {
   on: boolean
   onToggle: () => void
   icon: LucideIcon
@@ -31,6 +33,7 @@ export function MediaToggle({
 }) {
   return (
     <IconButton
+      {...rest}
       variant="filled"
       size={size}
       onClick={onToggle}
