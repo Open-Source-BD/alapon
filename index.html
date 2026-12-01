@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="night">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Alapon: free peer-to-peer video meetings. Calls go directly between devices, with no account needed." />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#0e1415" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="application-name" content="Alapon" />
     <meta name="apple-mobile-web-app-title" content="Alapon" />
     <meta name="format-detection" content="telephone=no" />
@@ -15,12 +15,21 @@
     <meta property="og:title" content="Alapon video meetings" />
     <meta property="og:description" content="Peer-to-peer video meetings. Calls go directly between devices, with no account needed." />
     <meta name="twitter:card" content="summary" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <script>
+      // Apply the saved theme before first paint (mirrors readStoredTheme in
+      // src/lib/theme.ts). Stored only in this browser.
+      (function () {
+        var colors = { night: '#0e1415', daylight: '#111318', warm: '#1a1110' }
+        var t = 'night'
+        try {
+          var v = localStorage.getItem('alapon-theme')
+          if (v && Object.prototype.hasOwnProperty.call(colors, v)) t = v
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t)
+        var m = document.querySelector('meta[name="theme-color"]')
+        if (m) m.setAttribute('content', colors[t])
+      })()
+    </script>
     <title>Alapon video meetings</title>
   </head>
   <body>

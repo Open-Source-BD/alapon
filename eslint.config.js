@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Expressive components/tokens are vendored (copied by its CLI); lint our code only.
+  globalIgnores(['dist', 'src/components/expressive', 'src/lib/expressive']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

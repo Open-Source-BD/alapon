@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
+import { applyTheme, readStoredTheme, type ThemeName } from '@/lib/theme'
 
 export type Phase = 'idle' | 'prejoin' | 'joining' | 'inmeeting' | 'left'
 
@@ -140,6 +141,10 @@ export interface MeetingState {
   signalingError: string | null
   setSignalingError: (error: string | null) => void
 
+  // Appearance — user preference, survives reset() and leaving the call
+  theme: ThemeName
+  setTheme: (theme: ThemeName) => void
+
   // Reset
   reset: () => void
 }
@@ -182,6 +187,13 @@ let _reactionSeq = 0
 export const useMeetingStore = create<MeetingState>()(
   immer((set) => ({
     ...initialState,
+    theme: readStoredTheme(),
+    setTheme: (theme) => {
+      applyTheme(theme)
+      set((state) => {
+        state.theme = theme
+      })
+    },
 
     setLocalUid: (uid: string) => set({ localUid: uid }),
     setLocalName: (name: string) => set({ localName: name }),
