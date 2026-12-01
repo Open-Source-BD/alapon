@@ -6,6 +6,7 @@ import { Loading } from '@/components/expressive/loading'
 import { PersonAvatar } from '@/components/PersonAvatar'
 import { SignalBars } from './SignalBars'
 import { cn } from '@/lib/utils'
+import { shouldMirror } from '@/lib/camera'
 
 interface VideoTileProps {
   name: string
@@ -86,8 +87,8 @@ export function VideoTile({
   const displayName = isLocal ? `${name} (you)` : name
   // Mirror the local camera like a mirror — except the back camera, which
   // should read the right way round.
-  const facing = isLocal ? stream?.getVideoTracks()[0]?.getSettings().facingMode : undefined
-  const mirror = isLocal && !isScreen && !inPiP && facing !== 'environment'
+  const facing = useMeetingStore((s) => s.localCameraFacing)
+  const mirror = shouldMirror({ isLocal, isScreen: !!isScreen, inPiP, facing })
 
   return (
     <div

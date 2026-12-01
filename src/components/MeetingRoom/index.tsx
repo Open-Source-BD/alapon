@@ -53,7 +53,6 @@ export function MeetingRoom() {
   const isLandscapeRail = useCompactLandscape()
   useMutedSpeakingWarning()
   useWakeLock(phase === 'inmeeting')
-  const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [linkCopied, setLinkCopied] = useState(false)
 
   const participantCount = 1 + Object.keys(peers).length
@@ -114,23 +113,12 @@ export function MeetingRoom() {
       mediaStream.stopMedia()
       reset()
       setJoinedAt(joinedAt)
+      // PostCallScreen stays up until the person picks Rejoin or Back to start.
       setPhase('left')
-
-      leaveTimeoutRef.current = setTimeout(() => {
-        window.location.href = '/'
-      }, 1000)
     } catch (error) {
       console.error('Failed to leave meeting:', error)
     }
   }
-
-  useEffect(() => {
-    return () => {
-      if (leaveTimeoutRef.current) {
-        clearTimeout(leaveTimeoutRef.current)
-      }
-    }
-  }, [])
 
   const presentingLabel = presentingUid
     ? presentingUid === localUid
