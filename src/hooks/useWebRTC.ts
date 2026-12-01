@@ -831,6 +831,11 @@ export function useWebRTC(roomId: string | null) {
       // Whatever camera ended up live (new, or the restored previous one) goes to peers.
       const live = stream.getVideoTracks()[0]
       if (live) {
+        // Callers turn blur off around the switch, so this is the raw camera
+        // track and reports its real facing (desktops report none → 'user').
+        useMeetingStore
+          .getState()
+          .setLocalCameraFacing(live.getSettings().facingMode === 'environment' ? 'environment' : 'user')
         peerConnectionsRef.current.forEach(({ pc }) => {
           const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video')
           if (sender) sender.replaceTrack(live).catch(() => {})

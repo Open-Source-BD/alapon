@@ -77,12 +77,15 @@ export interface MeetingState {
   isHandRaised: boolean
   isRecording: boolean
   videoEffect: 'none' | 'blur'
+  /** Which way the local camera faces — decides self-view mirroring. */
+  localCameraFacing: 'user' | 'environment'
   setLocalStream: (stream: MediaStream | null) => void
   setAudioMuted: (muted: boolean) => void
   setVideoOff: (off: boolean) => void
   setScreenSharing: (sharing: boolean) => void
   setRecording: (recording: boolean) => void
   setVideoEffect: (effect: 'none' | 'blur') => void
+  setLocalCameraFacing: (facing: 'user' | 'environment') => void
   toggleHandRaise: () => void
 
   // Peers
@@ -161,6 +164,7 @@ const initialState = {
   isScreenSharing: false,
   isRecording: false,
   videoEffect: 'none' as 'none' | 'blur',
+  localCameraFacing: 'user' as 'user' | 'environment',
   isHandRaised: false,
   peers: {},
   activeSpeakerUid: null,
@@ -207,6 +211,7 @@ export const useMeetingStore = create<MeetingState>()(
     setScreenSharing: (sharing: boolean) => set({ isScreenSharing: sharing }),
     setRecording: (recording: boolean) => set({ isRecording: recording }),
     setVideoEffect: (effect: 'none' | 'blur') => set({ videoEffect: effect }),
+    setLocalCameraFacing: (facing: 'user' | 'environment') => set({ localCameraFacing: facing }),
     toggleHandRaise: () =>
       set((state) => {
         state.isHandRaised = !state.isHandRaised

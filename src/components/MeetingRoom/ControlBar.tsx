@@ -254,7 +254,7 @@ export function ControlBar({
           },
         ]
       : []),
-    ...(canSwitchCamera(cameras, isScreenSharing)
+    ...(canSwitchCamera(cameras, isScreenSharing, isVideoOff)
       ? [{ key: 'flip', label: 'Switch camera', icon: <SwitchCamera aria-hidden />, onSelect: handleSwitchCamera }]
       : []),
     {

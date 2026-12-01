@@ -2,9 +2,32 @@ type Cam = Pick<MediaDeviceInfo, 'deviceId'>
 
 const usable = (cams: Cam[]) => cams.filter((c) => c.deviceId)
 
-/** Offer "Switch camera" only with 2+ real cameras and not while presenting. */
-export function canSwitchCamera(cams: Cam[], isScreenSharing: boolean): boolean {
-  return !isScreenSharing && usable(cams).length >= 2
+/**
+ * Offer "Switch camera" only with 2+ real cameras, not while presenting, and
+ * not while your camera is off (switching would light up the new camera).
+ */
+export function canSwitchCamera(cams: Cam[], isScreenSharing: boolean, isVideoOff: boolean): boolean {
+  return !isScreenSharing && !isVideoOff && usable(cams).length >= 2
+}
+
+/**
+ * Your own camera is shown like a mirror — except the back camera, which
+ * should read the right way round. `facing` comes from the store (set when the
+ * camera is switched), not from the track: with blur on, the self-view track
+ * is a canvas track that reports no facingMode.
+ */
+export function shouldMirror({
+  isLocal,
+  isScreen,
+  inPiP,
+  facing,
+}: {
+  isLocal: boolean
+  isScreen: boolean
+  inPiP: boolean
+  facing: 'user' | 'environment'
+}): boolean {
+  return isLocal && !isScreen && !inPiP && facing === 'user'
 }
 
 /** The camera after `currentId` in the list (wrapping), or null if there's nothing to switch to. */

@@ -72,6 +72,9 @@ importers:
       immer:
         specifier: ^11.1.4
         version: 11.2.13
+      jiti:
+        specifier: ^2.7.0
+        version: 2.7.0
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1

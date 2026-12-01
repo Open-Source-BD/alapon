@@ -35,6 +35,7 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
   const [error, setError] = useState('') // form/setup errors
   const [mediaError, setMediaError] = useState('') // camera/mic errors (overlay)
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState('')
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
   const [mics, setMics] = useState<MediaDeviceInfo[]>([])
   const [selectedCamera, setSelectedCamera] = useState('')
@@ -112,10 +113,11 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
+      setCopyError('')
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      setError('Could not copy the link. Copy it from the address bar instead.')
+      setCopyError('Could not copy the link. Copy it from the address bar instead.')
     }
   }
 
@@ -292,6 +294,11 @@ export function PreJoinScreen({ roomId: initialRoomId }: PreJoinScreenProps) {
               >
                 {copied ? 'Link copied' : 'Copy invite link'}
               </Button>
+            )}
+            {copyError && (
+              <p role="alert" className="text-center text-body-small text-error">
+                {copyError}
+              </p>
             )}
           </form>
 

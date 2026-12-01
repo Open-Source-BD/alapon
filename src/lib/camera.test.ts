@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { canSwitchCamera, nextCameraId } from './camera'
+import { canSwitchCamera, nextCameraId, shouldMirror } from './camera'
 
 const cams = (n: number) => Array.from({ length: n }, (_, i) => ({ deviceId: `cam${i}` }))
 
 describe('canSwitchCamera', () => {
-  it('no cameras → no', () => expect(canSwitchCamera(cams(0), false)).toBe(false))
-  it('one camera → no', () => expect(canSwitchCamera(cams(1), false)).toBe(false))
-  it('two cameras → yes', () => expect(canSwitchCamera(cams(2), false)).toBe(true))
-  it('two cameras while sharing the screen → no', () => expect(canSwitchCamera(cams(2), true)).toBe(false))
+  it('no cameras → no', () => expect(canSwitchCamera(cams(0), false, false)).toBe(false))
+  it('one camera → no', () => expect(canSwitchCamera(cams(1), false, false)).toBe(false))
+  it('two cameras → yes', () => expect(canSwitchCamera(cams(2), false, false)).toBe(true))
+  it('two cameras while sharing the screen → no', () => expect(canSwitchCamera(cams(2), true, false)).toBe(false))
+  it('two cameras with your camera off → no (switching would turn the camera light on)', () => {
+    expect(canSwitchCamera(cams(2), false, true)).toBe(false)
+  })
   it('ignores entries without a device id (permission not granted yet)', () => {
-    expect(canSwitchCamera([{ deviceId: '' }, { deviceId: '' }], false)).toBe(false)
+    expect(canSwitchCamera([{ deviceId: '' }, { deviceId: '' }], false, false)).toBe(false)
   })
 })
 
@@ -80,4 +83,15 @@ describe('replaceCameraTrack', () => {
     await expect(replaceCameraTrack({ stream, targetId: 'back', acquire })).rejects.toThrow('NotReadableError')
     expect(stream.tracks.map((t) => t.getSettings().deviceId)).toEqual(['front'])
   })
+})
+
+describe('shouldMirror', () => {
+  const base = { isLocal: true, isScreen: false, inPiP: false, facing: 'user' as const }
+  it('mirrors your own front camera', () => expect(shouldMirror(base)).toBe(true))
+  it('does not mirror the back camera — even with blur, whose canvas track has no facingMode', () => {
+    expect(shouldMirror({ ...base, facing: 'environment' })).toBe(false)
+  })
+  it('never mirrors other people', () => expect(shouldMirror({ ...base, isLocal: false })).toBe(false))
+  it('never mirrors a shared screen', () => expect(shouldMirror({ ...base, isScreen: true })).toBe(false))
+  it('does not mirror while popped out', () => expect(shouldMirror({ ...base, inPiP: true })).toBe(false))
 })
