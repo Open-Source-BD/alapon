@@ -2,7 +2,14 @@
 // in the UI, Esc must close the topmost overlay first and only leave when
 // nothing is open.
 
-const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+// Toasts are rendered with role="dialog"/"alertdialog" by Base UI but are not
+// something Esc should close first — exclude them.
+const OVERLAY_SELECTOR = [
+  '[role="dialog"]:not([data-slot="toast"])',
+  '[role="alertdialog"]:not([data-slot="toast"])',
+  '[role="menu"]',
+  '[role="listbox"]',
+].join(', ')
 
 export function shouldLeaveOnEscape(
   e: Pick<KeyboardEvent, 'key' | 'defaultPrevented'>,

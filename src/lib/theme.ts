@@ -25,11 +25,11 @@ export function isThemeName(value: unknown): value is ThemeName {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
 }
 
-export function readStoredTheme(
-  storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage,
-): ThemeName {
+// Reading window.localStorage itself can throw (storage blocked), so it's only
+// ever touched inside a try.
+export function readStoredTheme(storage?: Pick<Storage, 'getItem'>): ThemeName {
   try {
-    const value = storage?.getItem(THEME_STORAGE_KEY)
+    const value = (storage ?? globalThis.localStorage)?.getItem(THEME_STORAGE_KEY)
     return isThemeName(value) ? value : DEFAULT_THEME
   } catch {
     return DEFAULT_THEME
@@ -39,13 +39,13 @@ export function readStoredTheme(
 export function applyTheme(
   theme: ThemeName,
   root: HTMLElement = document.documentElement,
-  storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage,
+  storage?: Pick<Storage, 'setItem'>,
 ): void {
   root.dataset.theme = theme
   const meta = root.ownerDocument?.querySelector('meta[name="theme-color"]')
   meta?.setAttribute('content', THEME_COLOR[theme])
   try {
-    storage?.setItem(THEME_STORAGE_KEY, theme)
+    ;(storage ?? globalThis.localStorage)?.setItem(THEME_STORAGE_KEY, theme)
   } catch {
     // Private mode / quota — the theme still applies for this session.
   }
