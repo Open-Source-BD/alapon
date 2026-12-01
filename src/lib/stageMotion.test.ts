@@ -48,3 +48,23 @@ describe('retainLeaving', () => {
     expect(cache.has('b')).toBe(false)
   })
 })
+
+import { panelTransitionKey } from './stageMotion'
+
+describe('panelTransitionKey', () => {
+  it('animates the docked panel on desktop', () => {
+    expect(panelTransitionKey('desktop', false, true, 'chat')).toBe('true:chat')
+  })
+  it('changes when switching tabs', () => {
+    expect(panelTransitionKey('desktop', false, true, 'people')).not.toBe(panelTransitionKey('desktop', false, true, 'chat'))
+  })
+  it('never animates on phones — the bottom sheet animates itself', () => {
+    expect(panelTransitionKey('phone', false, true, 'chat')).toBeNull()
+  })
+  it('never animates on tablets — the side sheet animates itself', () => {
+    expect(panelTransitionKey('tablet', false, true, 'chat')).toBeNull()
+  })
+  it('never animates on a sideways phone', () => {
+    expect(panelTransitionKey('phone', true, true, 'chat')).toBeNull()
+  })
+})
