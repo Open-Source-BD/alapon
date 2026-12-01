@@ -14,6 +14,8 @@ import { MAX_PARTICIPANTS } from '@/lib/constants'
 import { useMutedSpeakingWarning } from '@/hooks/useMutedSpeakingWarning'
 import { IconButton } from '@/components/expressive/icon-button'
 import { TopBar } from './TopBar'
+import { useCompactLandscape } from '@/hooks/useBreakpoint'
+import { cn } from '@/lib/utils'
 
 export function MeetingRoom() {
   const roomId = useMeetingStore((s) => s.roomId)
@@ -46,6 +48,7 @@ export function MeetingRoom() {
     stopScreenShare,
   } = useWebRTC(roomId)
   const mediaStream = useMediaStream()
+  const isLandscapeRail = useCompactLandscape()
   useMutedSpeakingWarning()
   const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [linkCopied, setLinkCopied] = useState(false)
@@ -133,8 +136,14 @@ export function MeetingRoom() {
     : null
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-stage pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-on-stage">
+    <div
+      className={cn(
+        'flex h-dvh overflow-hidden bg-stage pl-[env(safe-area-inset-left)] text-on-stage',
+        isLandscapeRail ? 'flex-row' : 'flex-col pr-[env(safe-area-inset-right)]',
+      )}
+    >
       <Toaster />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
       <TopBar
         roomId={roomId}
@@ -179,6 +188,7 @@ export function MeetingRoom() {
           }
           people={<ParticipantsPanel />}
         />
+      </div>
       </div>
 
       <ControlBar

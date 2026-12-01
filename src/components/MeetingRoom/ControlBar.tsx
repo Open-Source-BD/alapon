@@ -18,7 +18,7 @@ import {
 import { useMeetingStore } from '@/store/meetingStore'
 import { useMediaStream } from '@/hooks/useMediaStream'
 import { useRecording } from '@/hooks/useRecording'
-import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
 import { REACTION_EMOJIS } from '@/lib/emoji'
 import { isOverlayOpen, shouldLeaveOnEscape } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
@@ -50,6 +50,7 @@ export function ControlBar({
 }: ControlBarProps) {
   const breakpoint = useBreakpoint()
   const isPhone = breakpoint === 'phone'
+  const isLandscapeRail = useCompactLandscape()
   const isAudioMuted = useMeetingStore((s) => s.isAudioMuted)
   const isVideoOff = useMeetingStore((s) => s.isVideoOff)
   const isScreenSharing = useMeetingStore((s) => s.isScreenSharing)
@@ -314,6 +315,27 @@ export function ControlBar({
       </div>
     </>
   )
+
+  if (isLandscapeRail) {
+    // Phone held sideways: a vertical rail on the right keeps the video tall.
+    return (
+      <div
+        className={cn(
+          'stage-scope flex shrink-0 flex-col justify-center py-2 pl-1 pr-[max(0.5rem,env(safe-area-inset-right))]',
+          '[&_[data-slot=icon-button]]:size-11 [&_[data-slot=button]]:size-11 [&_[data-slot=button]]:px-0',
+        )}
+      >
+        <div role="toolbar" aria-label="Meeting controls" aria-orientation="vertical" className="flex flex-col items-center gap-2">
+          {mic}
+          {camera}
+          {hand}
+          <MoreMenu items={moreItems} badge={isChatOpen ? undefined : unreadChatCount} />
+          {leave}
+        </div>
+        {reactionBar}
+      </div>
+    )
+  }
 
   if (isPhone) {
     return (
