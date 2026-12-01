@@ -14,7 +14,7 @@
       "plain": "Figtree Variable"
     },
     "shape": "expressive",
-    "motionScheme": "expressive"
+    "motionScheme": "standard"
   },
   "dirs": {
     "components": "src/components/expressive",

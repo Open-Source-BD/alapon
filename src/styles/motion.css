@@ -1,0 +1,65 @@
+/* ── Calm motion ──────────────────────────────────────────────────────────────
+   View Transition choreography + small enter animations. Timing comes only from
+   Expressive's `standard` scheme variables (see DESIGN.md → Motion). The UI
+   decides *when* to animate (src/lib/viewTransition.ts); this file decides *how*.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --calm-move: var(--ex-motion-standard-spatial-default-duration);
+  --calm-move-ease: var(--ex-motion-standard-spatial-default-easing);
+  --calm-move-fast: var(--ex-motion-standard-spatial-fast-duration);
+  --calm-move-fast-ease: var(--ex-motion-standard-spatial-fast-easing);
+  --calm-fade: var(--ex-motion-standard-effects-default-duration);
+  --calm-fade-ease: var(--ex-motion-standard-effects-default-easing);
+  --calm-fade-fast: var(--ex-motion-standard-effects-fast-duration);
+  --calm-fade-fast-ease: var(--ex-motion-standard-effects-fast-easing);
+}
+
+@keyframes vt-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes vt-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* Defaults: everything that moves or resizes glides; content crossfades. */
+::view-transition-group(*) {
+  animation-duration: var(--calm-move);
+  animation-timing-function: var(--calm-move-ease);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--calm-fade);
+  animation-timing-function: var(--calm-fade-ease);
+}
+
+/* Reduced motion: a quick crossfade only, nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+  }
+}
