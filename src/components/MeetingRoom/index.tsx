@@ -12,6 +12,7 @@ import { ReactionsOverlay } from './ReactionsOverlay'
 import { Toaster } from '../Toaster'
 import { MAX_PARTICIPANTS } from '@/lib/constants'
 import { useMutedSpeakingWarning } from '@/hooks/useMutedSpeakingWarning'
+import { useWakeLock } from '@/hooks/useWakeLock'
 import { IconButton } from '@/components/expressive/icon-button'
 import { TopBar } from './TopBar'
 import { useCompactLandscape } from '@/hooks/useBreakpoint'
@@ -50,6 +51,7 @@ export function MeetingRoom() {
   const mediaStream = useMediaStream()
   const isLandscapeRail = useCompactLandscape()
   useMutedSpeakingWarning()
+  useWakeLock(phase === 'inmeeting')
   const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [linkCopied, setLinkCopied] = useState(false)
 
