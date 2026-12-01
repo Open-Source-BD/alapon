@@ -20,6 +20,8 @@ interface VideoTileProps {
   connectionState?: RTCPeerConnectionState | null
   /** Picture-in-picture mode: smaller chrome for the pinned self-view. */
   compact?: boolean
+  /** Floating self-view: ring + shadow on the tile, so they move with it. */
+  elevated?: boolean
   /** uid this tile represents — enables the pin control. */
   uid?: string
   pinnable?: boolean
@@ -39,6 +41,7 @@ export function VideoTile({
   isHandRaised,
   connectionState,
   compact,
+  elevated,
   uid,
   pinnable,
   quality,
@@ -97,11 +100,12 @@ export function VideoTile({
       title={canSpotlight ? (isPinned ? `Unpin ${name}` : `Spotlight ${name}`) : undefined}
       role="group"
       // Lets the tile glide between layouts and fade in/out (src/styles/motion.css).
-      style={uid ? ({ viewTransitionName: tileTransitionName(uid), viewTransitionClass: 'tile' } as CSSProperties) : undefined}
+      style={uid ? ({ viewTransitionName: tileTransitionName(uid), viewTransitionClass: 'tile', viewTransitionGroup: 'nearest' } as CSSProperties) : undefined}
       aria-label={`${displayName}${isAudioMuted ? ', muted' : ''}${isVideoOff ? ', camera off' : ''}${isActiveSpeaker ? ', speaking' : ''}`}
       className={cn(
         'group relative isolate h-full w-full overflow-hidden bg-stage-tile',
         compact ? 'rounded-shape-large' : 'rounded-tile',
+        elevated && 'shadow-elevation-3 ring-2 ring-stage',
         canSpotlight && 'cursor-pointer',
         'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:transition-shadow after:spring-effects-fast',
         isActiveSpeaker && 'after:shadow-[inset_0_0_0_3px_var(--app-stage-ring)]'
