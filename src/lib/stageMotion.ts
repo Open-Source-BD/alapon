@@ -35,3 +35,18 @@ export function retainLeaving<T>(cache: Map<string, T>, live: Map<string, T>, sh
   }
   return out
 }
+
+/**
+ * Key for the docked chat/people panel's transition, or null when it shouldn't
+ * use a page transition: below desktop the panel is a sheet that animates
+ * itself, and a page-wide transition would freeze the videos on top of it.
+ */
+export function panelTransitionKey(
+  breakpoint: 'phone' | 'tablet' | 'desktop',
+  sideways: boolean,
+  open: boolean,
+  tab: 'chat' | 'people',
+): string | null {
+  if (breakpoint !== 'desktop' || sideways) return null
+  return `${open}:${tab}`
+}

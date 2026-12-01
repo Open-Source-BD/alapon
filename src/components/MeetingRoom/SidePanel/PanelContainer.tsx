@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useMeetingStore } from '@/store/meetingStore'
 import { useBreakpoint, useCompactLandscape } from '@/hooks/useBreakpoint'
@@ -8,6 +8,8 @@ import { Tab, Tabs, TabsList } from '@/components/expressive/tabs'
 import { Badge } from '@/components/expressive/badge'
 import { IconButton } from '@/components/expressive/icon-button'
 import { cn } from '@/lib/utils'
+import { panelTransitionKey } from '@/lib/stageMotion'
+import { useTransitionedValue } from '@/hooks/useTransitionedValue'
 
 type PanelTab = 'chat' | 'people'
 
@@ -32,6 +34,17 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
   const open = isChatOpen || isParticipantsOpen
   const tab: PanelTab = isParticipantsOpen ? 'people' : 'chat'
   const title = tab === 'chat' ? 'Messages' : 'People'
+
+  // Desktop only: the docked panel slides in and the video tiles glide to make
+  // room (one View Transition). Sheets on smaller screens animate themselves.
+  const animated = panelTransitionKey(breakpoint, sideways, open, tab) !== null
+  const docked = useTransitionedValue(
+    { open, tab },
+    (v) => `${v.open}:${v.tab}`,
+    'panel',
+    animated,
+  )
+  const dockedTitle = docked.tab === 'chat' ? 'Messages' : 'People'
 
   const close = () => {
     if (isChatOpen) toggleChat()
@@ -91,14 +104,15 @@ export function PanelContainer({ chat, people }: { chat: ReactNode; people: Reac
     )
   }
 
-  if (!open) return null
+  if (!docked.open) return null
   return (
     <aside
-      aria-label={title}
+      aria-label={dockedTitle}
+      style={{ viewTransitionName: 'side-panel' } as CSSProperties}
       className={cn('flex w-[340px] shrink-0 flex-col overflow-hidden rounded-tile bg-surface-container-low text-on-surface')}
     >
       <div className="flex min-h-14 shrink-0 items-center gap-2 pe-2 ps-5 pt-2">
-        <h2 className="flex-1 text-title-large">{title}</h2>
+        <h2 className="flex-1 text-title-large">{dockedTitle}</h2>
         {closeButton}
       </div>
       {tabs}

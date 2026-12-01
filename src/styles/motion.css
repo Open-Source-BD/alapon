@@ -85,6 +85,27 @@
   animation: var(--calm-fade-fast) var(--calm-fade-fast-ease) both vt-exit;
 }
 
+/* Desktop chat/people panel: slides in from the right while the tiles glide
+   aside; closes the same way, faster. Switching tabs crossfades in place. */
+@keyframes vt-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes vt-panel-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+::view-transition-new(side-panel):only-child {
+  animation: var(--calm-move) var(--calm-move-ease) both vt-panel-in;
+}
+::view-transition-old(side-panel):only-child {
+  animation: var(--calm-move-fast) var(--calm-move-fast-ease) both vt-panel-out;
+}
+
 /* Reduced motion: a quick crossfade only, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
